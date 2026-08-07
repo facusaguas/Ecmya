@@ -1,0 +1,111 @@
+@use "../base/colors";
+@use "../base/typography";
+@use "../utils/mixins";
+@use "../utils/variables";
+
+.price-card {
+	background: colors.$white;
+	border: 2px solid colors.$searchbarTop;
+	@include mixins.rounded(10px);
+	padding: 15px;
+	&:hover {
+		background: #EDF3F9;
+		border: 2px solid colors.$searchbarTop;
+		.btn-choose {
+			background-color: colors.$themeColor;
+			color: colors.$white;
+		}
+	}
+}
+.price-head {
+	border-bottom: 1px solid #EFEFEF;
+	padding-bottom: 15px;
+	h6 {
+		font-weight: typography.$medium;
+		font-size: typography.$body__font__size;
+		margin-bottom: 10px;
+	}
+	h1 {
+		font-weight: typography.$bold;
+		font-size: 40px;
+		margin-bottom: variables.$zero;
+		span {
+			font-size: typography.$font__size__12;
+			color: #9A9A9A;
+		}
+	}
+}
+.price-level {
+	
+	
+	display: variables.$flex;
+	-webkit-box-align: variables.$center;
+	-ms-flex-align: variables.$center;
+	align-items: variables.$center;
+	justify-content: variables.$space__between;
+	-webkit-justify-content: variables.$space__between;
+	-ms-flex-pack: variables.$space__between;
+}
+.price-body {
+	padding-top: 15px;
+	ul {
+		margin-bottom: 35px;
+		li {
+			position: variables.$relative;
+			font-size: typography.$body__font__size;
+			color: #848484;
+			margin-bottom: 15px;
+			padding-left: 25px;
+			&:last-child {
+				margin-bottom: variables.$zero;
+			}
+			&:before {
+				position: variables.$absolute;
+				content: "";
+				top: 2px;
+				left: variables.$zero;
+				width: variables.$full__width;
+				height: variables.$full__height;
+				background-repeat: no-repeat;
+			}
+		}
+		li.active {
+			&:before {
+				background-image: url("../img/icons/check-icon.svg");
+			}
+		}
+		li.inactive {
+			&:before {
+				background-image: url("../img/icons/close-icon.svg");
+			}
+		}
+	}
+	.btn-choose {
+		background: #EDF3F9;
+		@include mixins.rounded(10px);
+		font-size: typography.$body__font__size;
+		padding: 6px 30px;
+		margin: 0 auto;
+	}
+}
+.price-toggle {
+	font-weight: typography.$medium;
+	font-size: typography.$font__size__18;
+	color: colors.$desc;
+	text-align: variables.$center;
+	margin-bottom: 35px;
+	.checktoggle {
+		margin: 0 23px;
+		background: colors.$themeColor;
+	}
+	.check {
+		&:checked {
+			+ {
+				.checktoggle {
+					background-color: colors.$themeColor;
+					border: 1px solid colors.$themeColor;
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,125 @@
+@model List<EMCYA.Application.DTOs.UserListItemDto>
+@{
+    ViewData["Title"] = "Usuarios";
+    ViewData["ActiveMenu"] = "Users";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="content-page-header content-page-headersplit">
+    <h5>Usuarios</h5>
+    <div class="list-btn">
+        <ul>
+            <li>
+                <a class="btn btn-primary" asp-action="Create">
+                    <i class="fa fa-plus me-2"></i>Agregar Usuario
+                </a>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="table-resposnive">
+            <table class="table datatable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nombre</th>
+                        <th>Rol</th>
+                        <th>Último acceso</th>
+                        <th>Creado</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model)
+                    {
+                        <tr>
+                            <td>@user.Id</td>
+                            <td class="table-namesplit">
+                                <a href="javascript:void(0);" class="table-profileimage">
+                                    <img src="~/assets/img/customer/user-01.jpg" class="me-2" alt="img">
+                                </a>
+                                <a href="javascript:void(0);" class="table-name">
+                                    <span>@user.FullName</span>
+                                    <p>@user.Email</p>
+                                </a>
+                            </td>
+                            <td>@user.Role</td>
+                            <td>@(user.LastLoginAt.HasValue ? user.LastLoginAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "—")</td>
+                            <td>@user.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (user.IsActive)
+                                {
+                                    <h6 class="badge-active">Activo</h6>
+                                }
+                                else
+                                {
+                                    <h6 class="badge-inactive">Inactivo</h6>
+                                }
+                            </td>
+                            <td>
+                                <div class="table-actions d-flex">
+                                    <a class="delete-table me-2" asp-action="Edit" asp-route-id="@user.Id">
+                                        <img src="~/assets/img/icons/edit.svg" alt="editar">
+                                    </a>
+                                    <a class="delete-table" href="javascript:void(0);"
+                                       data-bs-toggle="modal" data-bs-target="#delete-modal"
+                                       data-id="@user.Id" data-name="@user.FullName">
+                                        <img src="~/assets/img/icons/delete.svg" alt="eliminar">
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Eliminar -->
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Eliminar usuario</h5>
+                <button type="button" class="btn-close close-modal" data-bs-dismiss="modal">
+                    <i class="fe fe-x"></i>
+                </button>
+            </div>
+            <form asp-action="Delete" method="post" id="delete-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="delete-id">
+                <div class="modal-body py-0">
+                    <div class="del-modal">
+                        <p>¿Estás seguro que deseas eliminar a <strong id="delete-name"></strong>?</p>
+                    </div>
+                </div>
+                <div class="modal-footer pt-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Eliminar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('delete-modal').addEventListener('show.bs.modal', function (e) {
+            var btn = e.relatedTarget;
+            document.getElementById('delete-id').value = btn.getAttribute('data-id');
+            document.getElementById('delete-name').textContent = btn.getAttribute('data-name');
+        });
+    </script>
+}

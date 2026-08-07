@@ -1,0 +1,157 @@
+@use "../base/colors";
+@use "../base/typography";
+@use "../utils/mixins";
+@use "../utils/variables";
+
+.check {
+	display: variables.$block;
+	margin: variables.$zero;
+	padding: variables.$zero;
+	width: variables.$zero;
+	height: variables.$zero;
+	visibility: variables.$hidden;
+	opacity: variables.$zero;
+	pointer-events: variables.$none;
+	position: variables.$absolute;
+	&:checked {
+		+ {
+			.checktoggle {
+				background-color: colors.$themeColor;
+				&:after {
+					left: 100%;
+					transform: translate(calc(-100% - 5px), -50%);
+				}
+			}
+		}
+	}
+}
+.checktoggle {
+	background-color: colors.$themeColor;
+	@include mixins.rounded(12px);
+	cursor: variables.$pointer;
+	display: variables.$block;
+	font-size: variables.$zero;
+	height: 24px;
+	margin-bottom: variables.$zero;
+	position: variables.$relative;
+	width: 48px;
+	&:after {
+		content: ' ';
+		display: variables.$block;
+		position: variables.$absolute;
+		top: 50%;
+		left: variables.$zero;
+		transform: translate(5px, -50%);
+		width: 16px;
+		height: 16px;
+		background-color: colors.$white;
+		@include mixins.rounded(50%);
+		transition: left 300ms ease, transform 300ms ease;
+	}
+}
+.onoffswitch {
+	margin-left: variables.$auto;
+	position: variables.$relative;
+	width: 73px;
+	-webkit-user-select: variables.$none;
+	-moz-user-select: variables.$none;
+	-ms-user-select: variables.$none;
+}
+.onoffswitch-checkbox {
+	display: variables.$none;
+	&:checked {
+		+ {
+			.onoffswitch-label {
+				.onoffswitch-inner {
+					margin-left: variables.$zero;
+				}
+				.onoffswitch-switch {
+					right: 0px;
+				}
+			}
+		}
+	}
+}
+.onoffswitch-label {
+	display: variables.$block;
+	overflow: variables.$hidden;
+	cursor: variables.$pointer;
+	@include mixins.rounded(20px);
+	margin-bottom: variables.$zero;
+}
+.onoffswitch-inner {
+	display: variables.$block;
+	margin-left: -100%;
+	@include mixins.transition(margin 0.3s ease-in 0s);
+	width: 200%;
+	&:before {
+		box-sizing: variables.$border__box;
+		color: colors.$white;
+		display: variables.$block;
+		float: variables.$left;
+		font-size: typography.$font__size__16;
+		height: 30px;
+		line-height: 32px;
+		padding: variables.$zero;
+		width: 50%;
+		background-color: colors.$themeColor;
+		color: colors.$white;
+		content: "ON";
+		padding-left: 14px;
+	}
+	&:after {
+		box-sizing: variables.$border__box;
+		color: colors.$white;
+		display: variables.$block;
+		float: variables.$left;
+		font-size: typography.$font__size__16;
+		height: 30px;
+		line-height: 32px;
+		padding: variables.$zero;
+		width: 50%;
+		content: "OFF";
+		padding-right: 14px;
+		background-color: colors.$gray;
+		color: colors.$white;
+		text-align: variables.$right;
+	}
+}
+.onoffswitch-switch {
+	background: colors.$white;
+	@include mixins.rounded(20px);
+	bottom: variables.$zero;
+	display: variables.$block;
+	height: 20px;
+	margin: 5px;
+	position: variables.$absolute;
+	right: 43px;
+	top: variables.$zero;
+	@include mixins.transition(all 0.3s ease-in 0s);
+	width: 20px;
+}
+.password-strength {
+	display: variables.$flex;
+	margin-top: 15px;
+	span {
+		width: variables.$full__width;
+		height: 5px;
+		background: #E3E3E3;
+		margin-right: 10px;
+		@include mixins.rounded(5px);
+		&:last-child {
+			margin-right: variables.$zero;
+		}
+	}
+}
+.weak-pass {
+	.password-strength {
+		span {
+			background: colors.$danger;
+		}
+	}
+}
+.custom-modal {
+	.modal-body {
+		@include mixins.margin-padding(null, 20px 20px 0px 20px);
+	}
+}

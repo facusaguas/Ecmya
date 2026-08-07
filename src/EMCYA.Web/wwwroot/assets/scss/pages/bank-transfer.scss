@@ -1,0 +1,91 @@
+@use "../base/colors";
+@use "../base/typography";
+@use "../utils/mixins";
+@use "../utils/variables";
+
+.bank-box {
+	background: rgba(193, 0, 55, 0.03);
+	border: 1px solid rgba(193, 0, 55, 0.03);
+	@include mixins.rounded(10px);
+	padding: 20px;
+	position: variables.$relative;
+}
+.bank-header {
+	
+	
+	display: variables.$flex;
+	justify-content: variables.$space__between;
+	margin-bottom: 30px;
+}
+.bank-name {
+	h6 {
+		font-weight: typography.$medium;
+		font-size: typography.$font__size__18;
+		margin-bottom: 10px;
+	}
+	p {
+		color: colors.$secondarycolor;
+		font-weight: typography.$medium;
+		font-size: typography.$body__font__size;
+		margin-bottom: 10px;
+	}
+}
+.bank-info {
+	p {
+		font-size: typography.$font__size__12;
+		color: colors.$secondarycolor;
+		margin-bottom: 6px;
+	}
+	h6 {
+		font-size: typography.$body__font__size;
+		font-weight: typography.$medium;
+		color: colors.$primarycolor;
+		margin-bottom: 10px;
+	}
+}
+.bank-action {
+	
+	
+	display: variables.$flex;
+	justify-content: variables.$space__between;
+	a {
+		font-weight: typography.$medium;
+		font-size: typography.$body__font__size;
+		color: colors.$themeColor;
+		i {
+			margin-right: 5px;
+		}
+	}
+}
+.bank-box.active {
+	border: 1px solid colors.$themeColor;
+	&:before {
+		position: variables.$absolute;
+		top: -5px;
+		right: -5px;
+		content: "\f058";
+		font-family: "Fontawesome";
+		color: colors.$themeColor;
+	}
+}
+.seo-list {
+	margin-bottom: 20px;
+	li {
+		display: variables.$inline__block;
+		margin-right: 10px;
+		a.active {
+			background: colors.$searchbarTop;
+		}
+		a {
+			display: variables.$inline__block;
+			background: colors.$white;
+			border-radius: 6px;
+			@include mixins.margin-padding(null, 4px 26px);
+			font-weight: typography.$medium;
+			font-size: typography.$font__size__15;
+		}
+	}
+}
+.location-set.soc-active {
+	border: 2px solid colors.$themeColor;
+}

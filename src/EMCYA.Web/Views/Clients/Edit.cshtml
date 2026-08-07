@@ -1,0 +1,383 @@
+@model EMCYA.Application.DTOs.ClientFormDto
+@{
+    ViewData["Title"] = "Editar Cliente";
+    ViewData["ActiveMenu"] = "Clients";
+}
+
+<div class="row">
+    <div class="col-lg-7 col-sm-12 m-auto">
+        <div class="content-page-header">
+            <h5>Editar Cliente</h5>
+        </div>
+
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id">
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger">
+                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <div>@error.ErrorMessage</div>
+                    }
+                </div>
+            }
+
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="FirstName">Nombre</label>
+                        <input asp-for="FirstName" class="form-control" placeholder="Nombre">
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="LastName">Apellido</label>
+                        <input asp-for="LastName" class="form-control" placeholder="Apellido">
+                    </div>
+                </div>
+                <div class="col-lg-12">
+                    <div class="form-set">
+                        <label asp-for="Email">Email</label>
+                        <input asp-for="Email" type="email" class="form-control">
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="Password">Nueva Contraseña <small class="text-muted">(dejar vacío para no cambiar)</small></label>
+                        <div class="pass-group">
+                            <input asp-for="Password" type="password" class="form-control pass-input" placeholder="*********">
+                            <span class="fas toggle-password fa-eye-slash"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="ConfirmPassword">Repetir Contraseña</label>
+                        <div class="pass-group">
+                            <input asp-for="ConfirmPassword" type="password" class="form-control pass-inputs" placeholder="*********">
+                            <span class="fas toggle-passwords fa-eye-slash"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="Phone">Teléfono</label>
+                        <input asp-for="Phone" class="form-control">
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="Company">Empresa</label>
+                        <input asp-for="Company" class="form-control">
+                    </div>
+                </div>
+                <div class="col-lg-12">
+                    <div class="form-set">
+                        <label asp-for="Address">Dirección</label>
+                        <input asp-for="Address" class="form-control">
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="ProvinceId">Provincia</label>
+                        <select asp-for="ProvinceId" asp-items="@(new SelectList(Model.Provinces, "Id", "Name", Model.ProvinceId))" class="select form-control" id="province-select">
+                            <option value="">-- Seleccionar provincia --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="CityId">Localidad</label>
+                        <select asp-for="CityId" asp-items="@(new SelectList(Model.Cities, "Id", "Name", Model.CityId))" class="select form-control" id="city-select">
+                            <option value="">-- Seleccionar localidad --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-groupheads d-flex justify-content-between">
+                        <h2>Estado</h2>
+                        <div class="active-switch">
+                            <label class="switch">
+                                <input type="checkbox" asp-for="IsActive">
+                                <span class="sliders round"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-12">
+                    <div class="btn-path">
+                        <a asp-action="Index" class="btn btn-cancel me-3">Cancelar</a>
+                        <button type="submit" class="btn btn-submit">Guardar Cambios</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ABM Accesos Arca -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="content-page-header content-page-headersplit">
+            <h5>Accesos Arca</h5>
+            <div class="list-btn">
+                <ul>
+                    <li>
+                        <button type="button" class="btn btn-primary" onclick="openArcaModal()">
+                            <i class="fa fa-plus me-2"></i>Agregar Acceso
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="table-resposnive">
+            <table class="table datatable" id="arca-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Descripción</th>
+                        <th>CUIT</th>
+                        <th>Tipo de inscripción</th>
+                        <th>Clave</th>
+                        <th>Creado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="arca-tbody">
+                    @foreach (var a in Model.ArcaAccesses)
+                    {
+                        <tr id="arca-row-@a.Id">
+                            <td>@a.Id</td>
+                            <td>@a.Description</td>
+                            <td>@a.Cuit</td>
+                            <td>@a.TaxRegistrationType</td>
+                            <td>
+                                <span class="arca-password" title="Click para copiar" onclick="copyPassword('@Html.Raw(a.Password.Replace("'", "\\'"))')" style="cursor:pointer; user-select:none;">
+                                    <i class="fe fe-copy me-1"></i>••••••••
+                                </span>
+                            </td>
+                            <td>@a.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <div class="table-actions d-flex">
+                                    <a class="delete-table me-2" href="javascript:void(0);" onclick="editArca(@a.Id)">
+                                        <img src="~/assets/img/icons/edit.svg" alt="editar">
+                                    </a>
+                                    <a class="delete-table" href="javascript:void(0);" onclick="confirmDeleteArca(@a.Id, '@a.Description')">
+                                        <img src="~/assets/img/icons/delete.svg" alt="eliminar">
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear/Editar Acceso Arca -->
+<div class="modal fade" id="arca-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="arca-modal-title">Agregar Acceso Arca</h5>
+                <button type="button" class="btn-close close-modal" data-bs-dismiss="modal">
+                    <i class="fe fe-x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="arca-error" class="alert alert-danger d-none"></div>
+                <input type="hidden" id="arca-id" value="0">
+                <div class="form-set">
+                    <label>Descripción</label>
+                    <input type="text" id="arca-description" class="form-control" placeholder="Ej: Empresa principal">
+                </div>
+                <div class="form-set">
+                    <label>CUIT</label>
+                    <input type="text" id="arca-cuit" class="form-control" placeholder="20-12345678-9">
+                </div>
+                <div class="form-set">
+                    <label id="arca-pass-label">Contraseña</label>
+                    <div class="pass-group">
+                        <input type="password" id="arca-password" class="form-control pass-input" placeholder="*********">
+                        <span class="fas toggle-password fa-eye-slash"></span>
+                    </div>
+                </div>
+                <div class="form-set">
+                    <label>Tipo de inscripción</label>
+                    <select id="arca-tax-type" class="select form-control">
+                        <option value="">-- Seleccionar --</option>
+                        <option value="1">Monotributo A</option>
+                        <option value="2">Monotributo B</option>
+                        <option value="3">Monotributo C</option>
+                        <option value="4">Monotributo D</option>
+                        <option value="5">Monotributo E</option>
+                        <option value="6">Monotributo F</option>
+                        <option value="7">Monotributo G</option>
+                        <option value="8">Monotributo H</option>
+                        <option value="9">Monotributo I</option>
+                        <option value="10">Monotributo J</option>
+                        <option value="11">Monotributo K</option>
+                        <option value="12">Responsable Inscripto</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer pt-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-submit" onclick="saveArca()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Eliminar Acceso Arca -->
+<div class="modal fade" id="arca-delete-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Eliminar acceso Arca</h5>
+                <button type="button" class="btn-close close-modal" data-bs-dismiss="modal">
+                    <i class="fe fe-x"></i>
+                </button>
+            </div>
+            <div class="modal-body py-0">
+                <div class="del-modal">
+                    <p>¿Estás seguro que deseas eliminar <strong id="arca-delete-name"></strong>?</p>
+                </div>
+            </div>
+            <div class="modal-footer pt-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="deleteArca()">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var clientId = @Model.Id;
+        var antiForgeryToken = '@Html.AntiForgeryToken()';
+        var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        var arcaDeleteId = 0;
+
+        function copyPassword(pwd) {
+            function showCopied(el) {
+                var original = el.innerHTML;
+                el.innerHTML = '<i class="fe fe-check me-1"></i>Copiado';
+                setTimeout(function () { el.innerHTML = original; }, 1500);
+            }
+
+            var el = event.currentTarget;
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(pwd).then(function() { showCopied(el); });
+            } else {
+                var ta = document.createElement('textarea');
+                ta.value = pwd;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showCopied(el);
+            }
+        }
+
+        // Cascada Province → City
+        document.getElementById('province-select').addEventListener('change', function () {
+            var provinceId = this.value;
+            var citySelect = document.getElementById('city-select');
+            citySelect.innerHTML = '<option value="">-- Seleccionar localidad --</option>';
+            if (!provinceId) return;
+            fetch('@Url.Action("GetCities", "Clients")?provinceId=' + provinceId)
+                .then(r => r.json())
+                .then(cities => {
+                    cities.forEach(c => {
+                        var opt = document.createElement('option');
+                        opt.value = c.id;
+                        opt.textContent = c.name;
+                        citySelect.appendChild(opt);
+                    });
+                });
+        });
+
+        // Helpers Arca
+        function openArcaModal() {
+            document.getElementById('arca-id').value = 0;
+            document.getElementById('arca-modal-title').textContent = 'Agregar Acceso Arca';
+            document.getElementById('arca-description').value = '';
+            document.getElementById('arca-cuit').value = '';
+            document.getElementById('arca-password').value = '';
+            document.getElementById('arca-pass-label').textContent = 'Contraseña';
+            document.getElementById('arca-tax-type').value = '';
+            document.getElementById('arca-error').classList.add('d-none');
+            new bootstrap.Modal(document.getElementById('arca-modal')).show();
+        }
+
+        function editArca(id) {
+            fetch('@Url.Action("GetArcaAccess", "Clients")?id=' + id)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('arca-id').value = data.id;
+                    document.getElementById('arca-modal-title').textContent = 'Editar Acceso Arca';
+                    document.getElementById('arca-description').value = data.description;
+                    document.getElementById('arca-cuit').value = data.cuit;
+                    document.getElementById('arca-password').value = '';
+                    document.getElementById('arca-pass-label').textContent = 'Nueva Contraseña (dejar vacío para no cambiar)';
+                    document.getElementById('arca-tax-type').value = data.taxRegistrationType;
+                    document.getElementById('arca-error').classList.add('d-none');
+                    new bootstrap.Modal(document.getElementById('arca-modal')).show();
+                });
+        }
+
+        function saveArca() {
+            var id = parseInt(document.getElementById('arca-id').value);
+            var dto = {
+                id: id,
+                clientId: clientId,
+                description: document.getElementById('arca-description').value,
+                cuit: document.getElementById('arca-cuit').value,
+                password: document.getElementById('arca-password').value || null,
+                taxRegistrationType: parseInt(document.getElementById('arca-tax-type').value)
+            };
+
+            var url = id === 0
+                ? '@Url.Action("CreateArcaAccess", "Clients")'
+                : '@Url.Action("UpdateArcaAccess", "Clients")';
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                body: JSON.stringify(dto)
+            }).then(r => {
+                if (!r.ok) return r.text().then(t => { throw new Error(t); });
+                bootstrap.Modal.getInstance(document.getElementById('arca-modal')).hide();
+                location.reload();
+            }).catch(err => {
+                var errDiv = document.getElementById('arca-error');
+                errDiv.textContent = err.message;
+                errDiv.classList.remove('d-none');
+            });
+        }
+
+        function confirmDeleteArca(id, name) {
+            arcaDeleteId = id;
+            document.getElementById('arca-delete-name').textContent = name;
+            new bootstrap.Modal(document.getElementById('arca-delete-modal')).show();
+        }
+
+        function deleteArca() {
+            fetch('@Url.Action("DeleteArcaAccess", "Clients")?id=' + arcaDeleteId, {
+                method: 'POST',
+                headers: { 'RequestVerificationToken': token }
+            }).then(r => {
+                if (!r.ok) return r.text().then(t => { throw new Error(t); });
+                bootstrap.Modal.getInstance(document.getElementById('arca-delete-modal')).hide();
+                location.reload();
+            });
+        }
+    </script>
+}

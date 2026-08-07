@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EMCYA.Application/EMCYA.Application.csproj" />
+    <Project Path="src/EMCYA.Domain/EMCYA.Domain.csproj" />
+    <Project Path="src/EMCYA.Infrastructure/EMCYA.Infrastructure.csproj" />
+    <Project Path="src/EMCYA.Web/EMCYA.Web.csproj" />
+  </Folder>
+</Solution>

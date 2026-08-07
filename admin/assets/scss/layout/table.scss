@@ -1,0 +1,368 @@
+@use "../base/colors";
+@use "../base/typography";
+@use "../utils/mixins";
+@use "../utils/variables";
+
+.table {
+	color: colors.$primarycolor;
+	max-width: variables.$full__width;
+	margin-bottom: variables.$zero;
+	width: variables.$full__width;
+	background-color: colors.$white;
+	--bs-table-bg: transparent;
+	tbody {
+		border: 1px solid colors.$searchbarTop;
+		tr {
+			border-bottom: 1px solid colors.$searchbarTop;
+			&:hover {
+				background: colors.$tablehover;
+			}
+		}
+	}
+	>tbody {
+		>tr {
+			>th {
+				border-top: variables.$zero;
+				@include mixins.margin-padding(null, 10px 8px);
+			}
+		}
+	}
+	th {
+		white-space: variables.$nowrap;
+		vertical-align: variables.$middle;
+	}
+	td {
+		white-space: variables.$nowrap;
+		vertical-align: variables.$middle;
+		color: colors.$primarycolor;
+		font-size: typography.$body__font__size;
+		font-weight: typography.$regular;
+		padding:15px;
+		.border-div {
+			img {
+				border: 1px solid colors.$searchbarTop;
+				@include mixins.margin-padding(null, 10px);
+				@include mixins.rounded(5px);
+				width: 44px;
+				height: 44px;
+			}
+		}
+	}
+	td.table-truncate {
+		@extend %table_truncate;
+	}
+	thead {
+		tr {
+			th {
+				&:first-child {
+					@include mixins.rounded(10px 0 0 0);
+				}
+				&:last-child {
+					@include mixins.rounded(0 10px 0 0);
+				}
+				font-weight: typography.$semibold;
+				border: variables.$zero;
+			}
+		}
+		th {
+			@include mixins.margin-padding(null, 16px);
+			font-size: typography.$body__font__size;
+			font-weight: typography.$medium;
+			color: colors.$secondarycolor;
+			background: colors.$thead;
+		}
+	}
+}
+.table-striped {
+	>tbody {
+		>tr {
+			&:nth-of-type(2n+1) {
+				background-color: colors.$tstripe;
+			}
+		}
+	}
+	thead {
+		tr {
+			border-color: variables.$transparent;
+		}
+	}
+	tbody {
+		tr {
+			border-color: variables.$transparent;
+			&:nth-of-type(even) {
+				background-color: rgba(255, 255, 255, 0.3);
+			}
+			&:nth-of-type(odd) {
+				background-color: rgba(235, 235, 235, 0.4);
+			}
+		}
+	}
+}
+.table.no-border {
+	>tbody {
+		>tr {
+			>td {
+				border-top: variables.$zero;
+				@include mixins.margin-padding(null, 10px 8px);
+			}
+		}
+	}
+	>tfoot {
+		>tr {
+			>td {
+				border-top: variables.$zero;
+				@include mixins.margin-padding(null, 10px 8px);
+			}
+			>th {
+				border-top: variables.$zero;
+				@include mixins.margin-padding(null, 10px 8px);
+			}
+		}
+	}
+	>thead {
+		>tr {
+			>td {
+				border-top: variables.$zero;
+				@include mixins.margin-padding(null, 10px 8px);
+			}
+			>th {
+				border-top: variables.$zero;
+				@include mixins.margin-padding(null, 10px 8px);
+			}
+		}
+	}
+}
+.table-resposnive {
+	overflow-x: variables.$auto;
+}
+.table-nowrap {
+	td {
+		white-space: variables.$nowrap;
+	}
+	th {
+		white-space: variables.$nowrap;
+	}
+}
+.table.dataTable {
+	background-color: colors.$white;
+	border-collapse: variables.$collapse !important;
+	margin: variables.$zero !important;
+}
+table.table {
+	td {
+		h2 {
+			display: variables.$inline__block;
+			font-size: variables.$inherit;
+			font-weight: typography.$regular;
+			margin: variables.$zero;
+			padding: variables.$zero;
+			vertical-align: variables.$middle;
+			a {
+				color: colors.$primarycolor;
+				&:hover {
+					color: colors.$themeColor;
+				}
+			}
+			span {
+				color: colors.$menuTitle;
+				display: variables.$block;
+				font-size: typography.$font__size__12;
+				margin-top: 3px;
+			}
+		}
+		h2.table-avatar {
+			align-items: variables.$center;
+			display: variables.$inline__flex;
+			font-size: variables.$inherit;
+			font-weight: typography.$regular;
+			margin: variables.$zero;
+			padding: variables.$zero;
+			vertical-align: variables.$middle;
+			white-space: variables.$nowrap;
+		}
+	}
+}
+.action-language {
+	ul {
+		display: variables.$flex;
+		align-items: variables.$center;
+		li {
+			@include mixins.margin-padding(0 5px, null);
+		}
+	}
+	.btn {
+		@include mixins.margin-padding(null, 5px 10px);
+		min-width: 90px;
+	}
+}
+.btn-grey {
+	background: colors.$gray;
+}
+.table.table-center {
+	td {
+		vertical-align: variables.$middle;
+	}
+	th {
+		vertical-align: variables.$middle;
+	}
+}
+.table-bottom {
+	margin-bottom: 40px;
+}
+.table-hover {
+	tbody {
+		tr {
+			&:hover {
+				background-color: colors.$thead;
+			}
+		}
+	}
+}
+.table-bordered {
+	border: 1px solid rgba(0, 0, 0, 0.05) !important;
+	th {
+		border-color: rgba(0, 0, 0, 0.05);
+	}
+	td {
+		border-color: rgba(0, 0, 0, 0.05);
+	}
+}
+.card-table {
+	.card-body {
+		padding: variables.$zero;
+		.table {
+			>thead {
+				>tr {
+					>th {
+						border-top: variables.$zero;
+					}
+				}
+			}
+			tr {
+				td {
+					&:first-child {
+						padding-left: 1.5rem;
+					}
+					&:last-child {
+						padding-right: 1.5rem;
+					}
+				}
+				th {
+					&:first-child {
+						padding-left: 1.5rem;
+					}
+					&:last-child {
+						padding-right: 1.5rem;
+					}
+				}
+			}
+		}
+	}
+	.table {
+		td {
+			border-top: 1px solid colors.$searchbarTop;
+			padding: 1rem 0.75rem;
+			white-space: variables.$nowrap;
+		}
+		th {
+			border-top: 1px solid colors.$searchbarTop;
+			padding: 1rem 0.75rem;
+			white-space: variables.$nowrap;
+		}
+	}
+}
+.actions {
+	a {
+		width: 85px;
+	}
+}
+.invoice-total-inner {
+	.add-links {
+		&:hover {
+			color: colors.$themeColor;
+		}
+	}
+}
+.dataTables_info {
+	float: variables.$right;
+	padding-right: 15px;
+	padding-top: 20px !important;
+	font-size: typography.$font__size__12;
+	font-weight: typography.$semibold;
+}
+div.dataTables_wrapper {
+	div.dataTables_paginate {
+		ul.pagination {
+			margin-top: 15px;
+		}
+	}
+}
+.dataTables_length {
+	label {
+		display: -webkit-box;
+		display: -ms-flexbox;
+		display: flex;
+		-webkit-box-align: center;
+		-ms-flex-align: center;
+		align-items: center;
+		&:before {
+			content: "Show";
+			margin-right: 5px;
+			font-size:14px;
+			color:#0D233E;
+			padding:10px;
+		}
+		
+	}
+	
+	margin-top: 15px !important;
+	float: variables.$left;
+	font-size: typography.$font__size__12;
+	label {
+		&:after {
+			content:"entries";
+			margin-right:5px;
+			font-size:14px;
+			color:#0D233E;
+			padding:10px;
+		}
+	}
+}
+.paging_numbers {
+	float: variables.$right;
+}
+.form-control {
+	&::-webkit-input-placeholder {
+		color: colors.$placeholder;
+	}
+	&:-ms-input-placeholder {
+		color: colors.$placeholder;
+	}
+	&::placeholder {
+		color: colors.$placeholder;
+	}
+}
+.login-content {
+	@include mixins.margin-padding (null, 24px);
+    background: colors.$white;
+    border: 1px solid colors.$searchbarTop;
+    box-shadow: 0px 4.4px 12px -1px rgba(19, 16, 34, 0.06), 0px 2px 6.4px -1px rgba(19, 16, 34, 0.03);
+    @include mixins.rounded(6px);
+	@include mixins.respond-below(custom992) {
+    	.login-pages{
+			background-color: none;
+		}
+    }
+}
+table.dataTable>thead>tr>th {
+	padding-right: 20px;
+}
+table.dataTable>thead>tr>th, table.dataTable>thead>tr>td {
+	position: relative;
+}
+table.dataTable thead>tr>th.sorting:before, table.dataTable thead>tr>th.sorting:after, table.dataTable thead>tr>th.sorting_asc:before, table.dataTable thead>tr>th.sorting_asc:after, table.dataTable thead>tr>th.sorting_desc:before, table.dataTable thead>tr>th.sorting_desc:after, table.dataTable thead>tr>th.sorting_asc_disabled:before, table.dataTable thead>tr>th.sorting_asc_disabled:after, table.dataTable thead>tr>th.sorting_desc_disabled:before, table.dataTable thead>tr>th.sorting_desc_disabled:after, table.dataTable thead>tr>td.sorting:before, table.dataTable thead>tr>td.sorting:after, table.dataTable thead>tr>td.sorting_asc:before, table.dataTable thead>tr>td.sorting_asc:after, table.dataTable thead>tr>td.sorting_desc:before, table.dataTable thead>tr>td.sorting_desc:after, table.dataTable thead>tr>td.sorting_asc_disabled:before, table.dataTable thead>tr>td.sorting_asc_disabled:after, table.dataTable thead>tr>td.sorting_desc_disabled:before, table.dataTable thead>tr>td.sorting_desc_disabled:after {
+	opacity: .6;
+}
+table.dataTable thead>tr>th.sorting_asc:before, table.dataTable thead>tr>th.sorting_desc:after, table.dataTable thead>tr>td.sorting_asc:before, table.dataTable thead>tr>td.sorting_desc:after {
+	opacity: 1;
+}

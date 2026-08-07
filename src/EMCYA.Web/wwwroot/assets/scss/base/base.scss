@@ -1,0 +1,273 @@
+@use "../utils/mixins";
+@use "../utils/variables";
+@use "colors";
+@use "typography";
+
+html {
+	height: variables.$full__height;
+	background-color: colors.$white;
+}
+body {
+	background-color: colors.$white;
+	color: colors.$primarycolor;
+	font-family: typography.$body__font__family;
+	font-size:typography.$body__font__size;
+	height: variables.$full__height;
+	overflow-x: variables.$hidden;
+}
+h1 {
+	color:colors.$secondarycolor;
+	margin-top: variables.$null;
+}
+h2 {
+	color:colors.$secondarycolor;
+	margin-top: variables.$null;
+}
+h3 {
+	color:colors.$secondarycolor;
+	margin-top: variables.$null;
+}
+h4 {
+	color:colors.$secondarycolor;
+	margin-top: variables.$null;
+}
+h5 {
+	color:colors.$secondarycolor;
+	margin-top: variables.$null;
+}
+h6 {
+	color:colors.$secondarycolor;
+	margin-top: variables.$null;
+}
+a {
+	outline: variables.$none;
+	text-decoration: variables.$none;
+	color: colors.$themeColor;
+	@include mixins.transition(all 0.4s ease);
+	&:hover {
+		outline: variables.$none;
+		color: colors.$primarycolor;
+		text-decoration: variables.$none;
+		@include mixins.transition(all 0.4s ease);
+	}
+	&:active {
+		outline: variables.$none;
+		color: colors.$primarycolor;
+		text-decoration: variables.$none;
+	}
+	&:focus {
+		outline: variables.$none;
+		color: colors.$primarycolor;
+		text-decoration: variables.$none;
+	}
+}
+input {
+	&:-webkit-autofill {
+		-webkit-box-shadow: 0 0 0px 1000px white inset !important;
+		&:hover {
+			-webkit-box-shadow: 0 0 0px 1000px white inset !important;
+		}
+		&:focus {
+			-webkit-box-shadow: 0 0 0px 1000px white inset !important;
+		}
+	}
+	@include mixins.transition(all 0.4s ease);
+	outline: variables.$none;
+	&:focus {
+		outline: variables.$none;
+	}
+}
+img {
+	max-width: variables.$full__width;
+}
+ul {
+	@extend %ul_reset;
+}
+.table-responsive {
+	white-space: variables.$nowrap;
+}
+.gap-14 {
+	gap: 14px;
+}
+.gap-10 {
+	gap: 10px;
+}
+// .table {
+// 	& > {
+// 		&:not(caption) {
+// 			>* {
+// 				>* {
+// 					padding: 15px;
+// 					box-shadow: $__unset;
+// 					background-color: $__unset;
+// 				}
+// 			}
+// 		}
+// 		&:not(:first-child) {
+// 			border-top: $__zero;
+// 		}
+// 	}
+// }
+label {
+	display: variables.$inline__block;
+	margin-bottom: 0.5rem;
+}
+.form-control {
+	border: 1px solid colors.$formcontrol__border;
+	box-shadow: variables.$none;
+	background-color: colors.$white;
+	color: colors.$primarycolor;
+	height: 46px;
+	font-size: typography.$body__font__size;
+	@include mixins.margin-padding(null, 0 15px);
+	@include mixins.rounded(8px);
+	@include mixins.transition(all 0.5s ease);
+	&:focus {
+		border-color: colors.$themeColor;
+		box-shadow: variables.$none;
+		outline: variables.$null variables.$none;
+	}
+}
+.form-grouphead {
+	@include mixins.margin-padding(0 0 24px, null);
+	h2 {
+		font-size: typography.$font__size__16;
+		font-weight: typography.$bold;
+	}
+}
+textarea.form-control {
+	border: 1px solid colors.$formcontrol__border;
+	box-shadow: variables.$none;
+	color: colors.$primarycolor;
+	height: 135px;
+	@include mixins.margin-padding(null, 15px);
+	@include mixins.rounded(8px);
+	background: colors.$white;
+	resize: variables.$vertical;
+}
+.table-content {
+	h5 {
+		font-size: typography.$body__font__size;
+		font-weight: typography.$semibold;
+	}
+	h6 {
+		color: colors.$desc;
+		font-size: typography.$font__size__13;
+		margin: variables.$zero;
+	}
+}
+.form-control.form-control-sm {
+	height: calc(1.5em + .5rem + 2px);
+}
+.form-control.form-control-lg {
+	height: calc(1.5em + 1rem + 2px);
+}
+button {
+	@include mixins.transition(all 0.4s ease);
+	outline: variables.$none;
+	&:focus {
+		outline: variables.$none;
+	}
+}
+input[type="file"] {
+	height: variables.$auto;
+	min-height: calc(1.5em + .75rem + 2px);
+}
+input[type=text] {
+	-webkit-appearance: variables.$none;
+	-moz-appearance: variables.$none;
+	appearance: variables.$none;
+}
+input[type=password] {
+	-webkit-appearance: variables.$none;
+	-moz-appearance: variables.$none;
+	appearance: variables.$none;
+}
+.navbar-nav {
+	>li {
+		float: variables.$left;
+	}
+}
+.btn {
+	font-size:typography.$body__font__size;
+	font-weight: typography.$medium;
+	@include mixins.respond-below(custom767){
+		font-size:typography.$font__size__8;
+	}
+	@include mixins.rounded(8px);
+	@include mixins.margin-padding(null, 10px 18px);
+	@include mixins.transition(all 0.5s ease);
+}
+.form-set {
+	margin-bottom: 20px;
+	label {
+		span.mandatory {
+			color: colors.$mandatory;
+			margin-left: 5px;
+		}
+		color: colors.$primarycolor;
+		font-size:typography.$body__font__size;
+		margin-bottom: 8px;
+		font-weight: typography.$regular;
+		span {
+			color: colors.$placeholder;
+			font-size: typography.$font__size__13;
+			margin-left: variables.$zero;
+			font-weight: typography.$regular;
+		}
+	}
+}
+.input-group {
+	.form-control {
+		height: 40px;
+	}
+}
+.nav {
+	.open {
+		>a {
+			background-color: rgba(0, 0, 0, 0.1);
+			border-color: rgba(0, 0, 0, 0.1);
+			&:focus {
+				background-color: rgba(0, 0, 0, 0.1);
+				border-color: rgba(0, 0, 0, 0.1);
+			}
+			&:hover {
+				background-color: rgba(0, 0, 0, 0.1);
+				border-color: rgba(0, 0, 0, 0.1);
+			}
+		}
+	}
+}
+.font-weight-600 {
+	font-weight: typography.$semibold;
+}
+div.dataTables_wrapper {
+	div.dataTables_length {
+		select {
+			-webkit-appearance: variables.$auto;
+			-moz-appearance: variables.$auto;
+			appearance: variables.$auto;
+		}
+	}
+}
+.badge-suspend {
+	@include mixins.margin-padding(null, 5px);
+	background-color: colors.$themeColor;
+	color: colors.$white;
+	@include mixins.rounded(5px);
+}
+.badge-reset {
+	@include mixins.margin-padding(null, 5px);
+	background-color: colors.$warning;
+	color: colors.$white;
+	@include mixins.rounded(5px);
+}
+.badge-permission {
+	display: variables.$flex;
+	align-items: variables.$center;
+	gap: 5px;
+	@include mixins.margin-padding(null, 5px);
+	background-color: colors.$success;
+	color: colors.$white;
+	@include mixins.rounded(5px);
+}

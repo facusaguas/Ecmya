@@ -1,0 +1,20 @@
+@use "../base/colors";
+@use "../utils/variables";
+
+
+.btn-primary-outline {
+    border: 2px solid colors.$secondarycolor;
+    color: colors.$themeColor;
+    &:hover {
+		background-color: colors.$themeColor;
+		border: 2px solid colors.$themeColor;
+        box-shadow: 0 50px 0 0 colors.$white variables.$inset;
+        color: colors.$themeColor;
+	}
+	&:focus {
+		background-color: colors.$themeColor;
+		border: 2px solid colors.$themeColor;
+        box-shadow: 0 50px 0 0 colors.$white variables.$inset;
+        color: colors.$themeColor;
+	}
+}

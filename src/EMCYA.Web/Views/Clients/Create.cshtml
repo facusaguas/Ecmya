@@ -1,0 +1,146 @@
+@model EMCYA.Application.DTOs.ClientFormDto
+@{
+    ViewData["Title"] = "Agregar Cliente";
+    ViewData["ActiveMenu"] = "Clients";
+}
+
+<div class="row">
+    <div class="col-lg-7 col-sm-12 m-auto">
+        <div class="content-page-header">
+            <h5>Agregar Cliente</h5>
+        </div>
+
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger">
+                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <div>@error.ErrorMessage</div>
+                    }
+                </div>
+            }
+
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="FirstName">Nombre</label>
+                        <input asp-for="FirstName" class="form-control" placeholder="Nombre">
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="LastName">Apellido</label>
+                        <input asp-for="LastName" class="form-control" placeholder="Apellido">
+                    </div>
+                </div>
+                <div class="col-lg-12">
+                    <div class="form-set">
+                        <label asp-for="Email">Email</label>
+                        <input asp-for="Email" type="email" class="form-control" placeholder="email@ejemplo.com">
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="Password">Contraseña</label>
+                        <div class="pass-group">
+                            <input asp-for="Password" type="password" class="form-control pass-input" placeholder="*********">
+                            <span class="fas toggle-password fa-eye-slash"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="ConfirmPassword">Repetir Contraseña</label>
+                        <div class="pass-group">
+                            <input asp-for="ConfirmPassword" type="password" class="form-control pass-inputs" placeholder="*********">
+                            <span class="fas toggle-passwords fa-eye-slash"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="Phone">Teléfono</label>
+                        <input asp-for="Phone" class="form-control" placeholder="+54 11 1234-5678">
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="Company">Empresa</label>
+                        <input asp-for="Company" class="form-control" placeholder="Nombre de la empresa">
+                    </div>
+                </div>
+                <div class="col-lg-12">
+                    <div class="form-set">
+                        <label asp-for="Address">Dirección</label>
+                        <input asp-for="Address" class="form-control" placeholder="Calle 123, Piso 4">
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="ProvinceId">Provincia</label>
+                        <select asp-for="ProvinceId" asp-items="@(new SelectList(Model.Provinces, "Id", "Name"))" class="select form-control" id="province-select">
+                            <option value="">-- Seleccionar provincia --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="CityId">Localidad</label>
+                        <select asp-for="CityId" class="select form-control" id="city-select">
+                            <option value="">-- Seleccionar localidad --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-set">
+                        <label>Estado</label>
+                        <ul class="custom-radiosbtn">
+                            <li>
+                                <label class="radiossets">Activo
+                                    <input type="radio" asp-for="IsActive" value="true" checked="checked">
+                                    <span class="checkmark-radio"></span>
+                                </label>
+                            </li>
+                            <li>
+                                <label class="radiossets">Inactivo
+                                    <input type="radio" asp-for="IsActive" value="false">
+                                    <span class="checkmark-radio"></span>
+                                </label>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-lg-12">
+                    <div class="btn-path">
+                        <a asp-action="Index" class="btn btn-cancel me-3">Cancelar</a>
+                        <button type="submit" class="btn btn-submit">Guardar</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('province-select').addEventListener('change', function () {
+            var provinceId = this.value;
+            var citySelect = document.getElementById('city-select');
+            citySelect.innerHTML = '<option value="">-- Seleccionar localidad --</option>';
+            if (!provinceId) return;
+            fetch('@Url.Action("GetCities", "Clients")?provinceId=' + provinceId)
+                .then(r => r.json())
+                .then(cities => {
+                    cities.forEach(c => {
+                        var opt = document.createElement('option');
+                        opt.value = c.id;
+                        opt.textContent = c.name;
+                        citySelect.appendChild(opt);
+                    });
+                });
+        });
+    </script>
+}

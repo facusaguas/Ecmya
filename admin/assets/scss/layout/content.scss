@@ -1,0 +1,332 @@
+@use "../base/colors";
+@use "../base/typography";
+@use "../utils/mixins";
+@use "../utils/variables";
+
+.main-wrapper {
+	width: variables.$full__width;
+	height: variables.$full_height_window;
+	min-height: variables.$full_height_window;
+}
+.page-wrapper {
+	margin-left: 270px;
+	padding-top: 60px;
+	position: variables.$relative;
+	@include mixins.transition(all 0.4s ease);
+	>.content {
+		padding: 30px;
+		width: variables.$full__width;
+		@include mixins.respond-below(custom767) {
+			padding:20px;
+		}
+	}
+	@include mixins.respond-below(custom991) {		
+		margin-left: variables.$zero;
+		padding-left: variables.$zero;
+		padding-right: variables.$zero;
+		@include mixins.transition(all 0.4s ease);
+	}
+}
+.page-header {
+	margin-bottom: 1.875rem;
+}
+.page-header-card {
+	background-color: colors.$white;
+	@include mixins.margin-padding(0 0 50px, 30px);
+	@include mixins.rounded(5px);
+}
+.login-pages {
+	display: flex;
+	display: -webkit-flex;
+	align-items: center;
+	-webkit-align-items: center;
+	position: relative;
+	z-index: 1;
+	height:100vh;
+	@include mixins.margin-padding (null, 40px 70px);
+	@include mixins.respond-below(custom991) {
+    	@include mixins.margin-padding (null, 30px 15px);
+    }
+	@include mixins.respond-below(custom767) {
+    	@include mixins.margin-padding (null, 12px);
+    }
+}
+.login-logo {
+	@include mixins.margin-padding (0 0 18px, null);
+	text-align: variables.$center;
+	@include mixins.respond-below(custom1400) {
+    	@include mixins.margin-padding (0 0 40px, null);
+    }
+	@include mixins.respond-below(custom992) {
+    	@include mixins.margin-padding (0 0 30px, null);
+        text-align: variables.$center;
+
+    }
+}
+.login-main-wrapper{
+	height:100vh
+}
+.login-input {
+	.form-set {
+		label {
+			color: colors.$primarycolor;
+			font-size: typography.$font__size__16;
+		}
+	}
+	.form-control {
+		background: colors.$white;
+		border: 1px solid colors.$formcontrol__border;
+        @include mixins.placeholder-color(colors.$placeholder);
+		&:focus {
+			border: 1px solid colors.$themeColor;
+			border-left: 5px solid colors.$themeColor;
+		}
+	}
+}
+.login-contenthead {
+	h5 {
+		font-size: typography.$font__size__24;
+		font-weight: typography.$bold;
+		margin-bottom: 18px;
+		@include mixins.respond-below(custom992) {
+			font-size: typography.$font__size__24;
+		}
+	}
+	h6 {
+		font-size: typography.$body__font__size;
+		color: colors.$desc;
+		font-weight: typography.$regular;
+		margin-bottom: 18px;
+	}
+	p {
+		margin: variables.$zero;
+		font-weight: typography.$regular;
+		a {
+			color: colors.$themeColor;
+			text-decoration: variables.$underline;
+		}
+	}
+	margin-bottom: 60px;
+}
+.flag-nav {
+	img {
+		min-width: 18px;
+		height: 18px;
+		width: 18px;
+	}
+	@include mixins.respond-below(custom992) {
+		display: variables.$none;
+	}
+}
+.forgetpassword-link {
+	color: colors.$themeColor;
+	text-decoration: variables.$underline;
+}
+.tab-sets {
+	border-bottom: 2px solid colors.$searchbarTop;
+	padding-bottom: 10px;
+	display: variables.$flex;
+	align-items: variables.$center;
+	justify-content: variables.$space__between;
+}
+.tab-contents-sets {
+	ul {
+		display: variables.$flex;
+		align-items: variables.$center;
+		@include mixins.respond-below(custom992) {
+			flex-wrap: variables.$wrap;
+		}
+		li {
+			@include mixins.respond-below(custom575) {
+				width: variables.$half__width;
+				padding: variables.$zero !important;
+				text-align: variables.$center;
+			}
+			+li {
+				padding-left: 35px;
+			}
+			a {
+				color: colors.$secondarycolor;
+				font-weight: typography.$medium;
+				position: variables.$relative;
+				&:hover {
+					&::after {
+						position: variables.$absolute;
+						content: "";
+						background: colors.$themeColor;
+						width: variables.$full__width;
+						height: 2px;
+						left: variables.$zero;
+						top: 29px;				
+						@include mixins.respond-below(custom992) {
+							height: variables.$zero;
+						}
+					}
+					color: colors.$themeColor;
+				}
+				@include mixins.respond-below(custom575) {
+					@include mixins.margin-padding(null, 10px);
+        			display: variables.$block;
+				}
+			}
+			a.active {
+				color: colors.$themeColor;
+				&::after {
+					position: variables.$absolute;
+					content: "";
+					background: colors.$themeColor;
+					width: variables.$full__width;
+					height: 2px;
+					left: variables.$zero;
+					top: 29px;		
+					@include mixins.respond-below(custom992) {
+						height: variables.$zero;
+					}
+				}
+			}
+		}
+	}
+}
+.table-div {
+	padding-top: 40px;
+}
+.tab-contents-count {
+	@include mixins.respond-below(custom992) {
+		display: variables.$none;
+	}
+	h6 {
+		margin: variables.$zero;
+		font-size: typography.$body__font__size;
+		color: colors.$secondarycolor;
+		font-weight: typography.$regular;
+	}
+}
+.table-imgname {
+	align-items: variables.$center;
+	display: variables.$inline__flex;
+	font-size: variables.$inherit;
+	font-weight: typography.$regular;
+	margin: variables.$zero;
+	padding: variables.$zero;
+	vertical-align: variables.$middle;
+	white-space: variables.$nowrap;
+	padding-right: 30px;
+	img {
+		width: 40px;
+		height: 40px;
+		@include mixins.rounded(5px);
+	}
+}
+.badge-pending {
+	background: #FFF9E8;
+	padding: 6px;
+	min-width: 80px;
+	margin: variables.$zero;
+	font-size: typography.$font__size__13;
+	color: #FFC107;
+	@include mixins.rounded(50px);
+	display: variables.$inline__block;
+	text-align: variables.$center;
+}
+.delete-table {
+	&:hover {
+		img {
+			filter: brightness(0) invert(1);
+		}
+	}
+}
+.badge-inactive {
+	background: #F1F8FF;
+	padding: 6px;
+	min-width: 80px;
+	margin: variables.$zero;
+	font-size: typography.$font__size__13;
+	color: #007BFF;
+	@include mixins.rounded(50px);
+	display: variables.$inline__block;
+	text-align: variables.$center;
+}
+.badge-active {
+	background: #F2FFF6;
+	padding: 6px;
+	min-width: 80px;
+	margin: variables.$zero;
+	font-size: typography.$font__size__13;
+	color: #1BA345;
+	@include mixins.rounded(50px);
+	display: variables.$inline__block;
+	text-align: variables.$center;
+	&:hover {
+		background: #F2FFF6;
+		padding: 6px;
+		min-width: 80px;
+		margin: variables.$zero;
+		color: #1BA345;
+		@include mixins.rounded(50px);
+		display: variables.$inline__block;
+		text-align: variables.$center;
+	}
+}
+.badge-delete {
+	background: #FFF3F3;
+	padding: 6px;
+	min-width: 80px;
+	margin: variables.$zero;
+	font-size: typography.$font__size__13;
+	color: colors.$remove;
+	@include mixins.rounded(50px);
+	display: variables.$inline__block;
+	text-align: variables.$center;
+}
+.card-bg {
+	background-color: colors.$white;
+	@include mixins.margin-padding(null, 24px);
+	h5 {
+		@include mixins.margin-padding(0 0 25px, null);
+	}
+}
+ .login-pages::before{
+ 	content: "";
+    //  background-image: url(../img/login-bg-01.png);
+     background-repeat: no-repeat;
+ 	background-position: right top;
+     position: absolute;
+     height: 100%;
+ 	width: 100%;
+ 	left: 0;
+ 	top: 0;
+ 	z-index: -1;
+	 @include mixins.respond-below(custom575){
+			display:none
+	 }
+ }
+ .login-pages::after{
+ 	content:"";
+ 	background-image: url(../img/login-bg-02.png);
+     background-repeat: no-repeat;
+ 	background-position: left bottom;
+     position: absolute;
+     height: 100%;
+ 	width: 100%;
+ 	left: 0;
+ 	top: 0;
+ 	z-index: -1;
+	 @include mixins.respond-below(custom575){
+		display: none;
+	 }
+ }
+
+.login-wrap{
+	max-width:500px;
+	margin:0 auto;
+	
+}
+.forgotpassword-pages{
+	padding:60px;
+}
+.signup-pages{
+	padding:60px;
+}
+.main-wrapper .wrapper-login{
+	background-color: #F9FAFC;
+}

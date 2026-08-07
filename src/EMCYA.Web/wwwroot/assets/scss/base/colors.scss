@@ -1,0 +1,44 @@
+@use "typography";
+
+$primarycolor:#0D233E;
+$secondarycolor:#374B5C;
+$themeColor:#C10037;
+$white:#ffffff;
+$success:#27c24c;
+$info:#009efb;
+$warning:#ffbc34;
+$danger:#f05050;	
+$formcontrol__border: #E3E3E3;
+$__loginBG: #F9FAFC;
+$tablehover: #eeeeee;
+$plan: #28283C;
+$placeholder: #B7B7B7;
+$menuTitle: #7F7F7F;
+$menuIcon: #9C9C9C;
+$searchbarTop: #F1F1F1;
+$bodyBG: #F9FAFC;
+$filterborder: #E3E3E3;
+$select2border: #EDF1F1;
+$thead: #F7F7F7;
+$tstripe: #f8f9fa;
+$mandatory: #FC1313;
+$remove: #FF4949;
+$desc:#666666;
+$gray:#AAAAAA;
+$__black:#000000;
+$inputgroup:#F2F2F2;
+$roleinfo:#8B8B8B;
+$toggleoff:#C8C8C8;
+$load:#4C82F7;
+$__green:#22C55E;
+$__box:#C4C4C4;
+$square:#FBFBFF;
+
+
+
+.primary {
+	background-color:$primarycolor;
+}
+.secondary {
+	background-color:$secondarycolor;
+}

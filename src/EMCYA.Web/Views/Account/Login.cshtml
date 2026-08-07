@@ -1,0 +1,74 @@
+@model EMCYA.Application.DTOs.LoginDto
+@{
+    ViewData["Title"] = "Iniciar Sesión";
+    Layout = "_LayoutAuth";
+}
+
+<div class="main-wrapper wrapper-login">
+    <div class="login-pages">
+        <div class="container-fluid">
+            <div class="row align-items-center justify-content-center">
+                <div class="col-lg-12">
+                    <div class="login-logo">
+                        <img src="~/assets/img/logo-login.png" alt="EMCYA">
+                    </div>
+                </div>
+                <div class="col-lg-6 col-xl-5 mx-auto">
+                    <div class="login-wrap">
+                        <div class="login-content">
+                            <div class="login-contenthead text-center">
+                                <h5>Iniciar Sesión</h5>
+                            </div>
+
+                            @if (!ViewData.ModelState.IsValid)
+                            {
+                                <div class="alert alert-danger">
+                                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                                    {
+                                        <span>@error.ErrorMessage</span>
+                                    }
+                                </div>
+                            }
+
+                            <form asp-action="Login" asp-controller="Account" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]">
+
+                                <div class="login-input">
+                                    <div class="form-set">
+                                        <label asp-for="Email">E-mail</label>
+                                        <input asp-for="Email" type="email" class="form-control" placeholder="ejemplo@email.com">
+                                    </div>
+                                    <div class="form-set">
+                                        <label asp-for="Password">Contraseña</label>
+                                        <div class="pass-group">
+                                            <input asp-for="Password" type="password" class="form-control pass-input" placeholder="********">
+                                            <span class="fas toggle-password fa-eye-slash"></span>
+                                        </div>
+                                    </div>
+                                    <div class="filter-checkbox m-0">
+                                        <ul class="d-flex justify-content-between">
+                                            <li>
+                                                <label class="checkboxs">
+                                                    <input asp-for="RememberMe" type="checkbox">
+                                                    <span><i></i></span>
+                                                    <b class="check-content">Recordarme</b>
+                                                </label>
+                                            </li>
+                                            <li>
+                                                <a class="forgot-link" href="#">¿Olvidaste tu contraseña?</a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="login-button">
+                                    <button type="submit" class="btn btn-login w-100">Ingresar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

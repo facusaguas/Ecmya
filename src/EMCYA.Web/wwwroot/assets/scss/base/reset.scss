@@ -1,0 +1,36 @@
+@use "../utils/variables";
+
+html, body, div, span, applet, object, iframe, h1, h2, h3, h4, h5, h6, p, blockquote, pre, a, abbr, acronym, address, big, cite, code, del, dfn, em, img, ins, kbd, q, s, samp, small, strike, strong, sub, sup, tt, var, b, u, i, center, dl, dt, dd, ol, ul, li, fieldset, form, label, legend, table, caption, tbody, tfoot, thead, tr, th, td, article, aside, canvas, details, embed, figure, figcaption, footer, header, hgroup, menu, nav, output, ruby, section, summary, time, mark, audio, video {
+  margin: variables.$zero;
+  padding: variables.$zero;
+  border: variables.$zero;
+  font-size: 100%;
+  font: variables.$inherit;
+  vertical-align: variables.$baseline; }
+
+/* HTML5 display-role reset for older browsers */
+* {
+  box-sizing:border-box;
+}
+article, aside, details, figcaption, figure, footer, header, hgroup, menu, nav, section {
+  display: variables.$block; }
+
+ol, ul {
+  list-style: variables.$none; }
+
+blockquote, q {
+  quotes: variables.$none; }
+
+blockquote {
+  &:before, &:after {
+    content: '';
+    content: variables.$none; } }
+
+q {
+  &:before, &:after {
+    content: '';
+    content: variables.$none; } }
+
+table {
+  border-collapse: variables.$collapse;
+border-spacing: variables.$zero; }

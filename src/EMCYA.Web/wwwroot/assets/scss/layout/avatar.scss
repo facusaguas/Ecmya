@@ -1,0 +1,127 @@
+@use "../base/colors";
+@use "../base/typography";
+@use "../utils/variables";
+
+.avatar {
+	position: variables.$relative;
+	display: variables.$inline__block;
+	width: 3rem;
+	height: 3rem;
+	>img {
+		width: variables.$full__width;
+		height: variables.$full__height;
+		-o-object-fit: variables.$cover;
+		object-fit: variables.$cover;
+	}
+	.border {
+		border-width: 3px !important;
+	}
+	.rounded {
+		border-radius: 6px !important;
+	}
+	.avatar-title {
+		font-size: typography.$font__size__18;
+	}
+}
+.avatar-title {
+	width: variables.$full__width;
+	height: variables.$full__height;
+	background-color: colors.$themeColor;
+	color: colors.$white;
+	// @extend %flex-align-center;
+}
+.avatar-away {
+	&:before {
+		position: variables.$absolute;
+		right: variables.$zero;
+		bottom: variables.$zero;
+		width: variables.$quarter__width;
+		height: variables.$quarter__height;
+		border-radius: variables.$half__rounded;
+		content: '';
+		border: 2px solid colors.$white;
+		background-color: colors.$warning;
+	}
+}
+.avatar-offline {
+	&:before {
+		position: variables.$absolute;
+		right: variables.$zero;
+		bottom: variables.$zero;
+		width: variables.$quarter__width;
+		height: variables.$quarter__height;
+		border-radius: variables.$half__rounded;
+		content: '';
+		border: 2px solid colors.$white;
+		background-color: colors.$danger;
+	}
+}
+.avatar-online {
+	&:before {
+		position: variables.$absolute;
+		right: variables.$zero;
+		bottom: variables.$zero;
+		width: variables.$quarter__width;
+		height: variables.$quarter__height;
+		border-radius: variables.$half__rounded;
+		content: '';
+		border: 2px solid colors.$white;
+		background-color: colors.$success;
+	}
+}
+.avatar-xs {
+	width: 1.65rem;
+	height: 1.65rem;
+	.border {
+		border-width: 2px !important;
+	}
+	.rounded {
+		border-radius: 4px !important;
+	}
+	.avatar-title {
+		font-size: typography.$font__size__12;
+	}
+}
+.avatar-xs.avatar-away {
+	&:before {
+		border-width: 1px;
+	}
+}
+.avatar-xs.avatar-offline {
+	&:before {
+		border-width: 1px;
+	}
+}
+.avatar-xs.avatar-online {
+	&:before {
+		border-width: 1px;
+	}
+}
+.avatar-sm {
+	width: 2.5rem;
+	height: 2.5rem;
+	.border {
+		border-width: 3px !important;
+	}
+	.rounded {
+		border-radius: 4px !important;
+	}
+	.avatar-title {
+		font-size: typography.$font__size__15;
+	}
+}
+.avatar-sm.avatar-away {
+	&:before {
+		border-width: 2px;
+	}
+}
+.avatar-sm.avatar-offline {
+	&:before {
+		border-width: 2px;
+	}
+}
+.avatar-sm.avatar-online {
+	&:before {
+		border-width: 2px;
+	}
+}
