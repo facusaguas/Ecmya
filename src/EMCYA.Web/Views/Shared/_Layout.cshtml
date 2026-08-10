@@ -6,6 +6,13 @@
     <title>@ViewData["Title"] - EMCYA</title>
 
     <link rel="shortcut icon" href="~/assets/img/favicon.png">
+    
+    <!-- Preload recursos críticos -->
+    <link rel="preload" href="~/assets/css/style.css" as="style">
+    <link rel="preload" href="~/assets/plugins/bootstrap/css/bootstrap.min.css" as="style">
+    <link rel="preload" href="~/assets/js/jquery-3.7.1.min.js" as="script">
+    <link rel="dns-prefetch" href="//fonts.googleapis.com">
+    <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 
     <!-- Select 2 -->
     <link rel="stylesheet" href="~/assets/plugins/select2/css/select2.min.css">
@@ -29,6 +36,9 @@
 
     <!-- Main CSS -->
     <link rel="stylesheet" href="~/assets/css/style.css">
+    
+    <!-- Page Transitions CSS -->
+    <link rel="stylesheet" href="~/assets/css/page-transitions.css">
 
     @await RenderSectionAsync("Styles", required: false)
 </head>
@@ -134,6 +144,9 @@
                     <ul>
                         <li class="menu-title m-0"><h6>Informes</h6></li>
                         <li>
+                            <a asp-controller="Cili" asp-action="Index" class="@(ViewData["ActiveMenu"]?.ToString() == "Cili" ? "active" : "")"><i class="fe fe-file-text"></i> <span>CILI</span></a>
+                        </li>
+                        <li>
                             <a asp-controller="Home" asp-action="Index"><i class="fe fe-grid"></i> <span>Impuestos</span></a>
                         </li>
                         <li>
@@ -180,10 +193,9 @@
 
     </div>
 
+    <!-- Loader optimizado -->
     <div id="overlayer">
-        <span class="loader">
-            <span class="loader-inner"></span>
-        </span>
+        <span class="loader"></span>
     </div>
 
     <!-- jQuery -->
@@ -216,6 +228,9 @@
 
     <!-- Custom JS -->
     <script src="~/assets/js/admin.js"></script>
+    
+    <!-- Page Loader JS -->
+    <script src="~/assets/js/page-loader.js"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

@@ -1,0 +1,210 @@
+@{
+    ViewData["Title"] = "CILI - Configuración";
+    ViewData["ActiveMenu"] = "Cili";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/assets/css/cili-custom.css">
+}
+
+<div class="page-wrapper page-settings">
+    @await Html.PartialAsync("_CiliSidebar")
+    
+    <div class="content w-100">
+        <div class="content-page-header">
+            <h5>Configuración CILI</h5>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="form-grouphead">
+                    <h2>Parámetros Generales</h2>
+                </div>
+            </div>
+            
+            <div class="col-lg-6 col-12">
+                <div class="form-set">
+                    <label>Año Fiscal Activo</label>
+                    <select class="form-control select">
+                        <option value="2026" selected>2026</option>
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-lg-6 col-12">
+                <div class="form-set">
+                    <label>Período de Liquidación</label>
+                    <select class="form-control select">
+                        <option value="mensual" selected>Mensual</option>
+                        <option value="bimestral">Bimestral</option>
+                        <option value="trimestral">Trimestral</option>
+                        <option value="anual">Anual</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                <div class="form-grouphead">
+                    <h2>Impuestos a Liquidar</h2>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                <div class="form-set">
+                    <label>Seleccionar Impuestos</label>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="iva" checked>
+                                <label class="form-check-label" for="iva">
+                                    IVA (Impuesto al Valor Agregado)
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="ganancias" checked>
+                                <label class="form-check-label" for="ganancias">
+                                    Ganancias
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="iibb" checked>
+                                <label class="form-check-label" for="iibb">
+                                    Ingresos Brutos
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="autonomos">
+                                <label class="form-check-label" for="autonomos">
+                                    Autónomos
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="monotributo">
+                                <label class="form-check-label" for="monotributo">
+                                    Monotributo
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="bienes_personales">
+                                <label class="form-check-label" for="bienes_personales">
+                                    Bienes Personales
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                <div class="form-grouphead">
+                    <h2>Configuración de Notificaciones</h2>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                <div class="form-set">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="notif_vencimientos" checked>
+                        <label class="form-check-label" for="notif_vencimientos">
+                            Notificar vencimientos de impuestos (7 días antes)
+                        </label>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="notif_errores" checked>
+                        <label class="form-check-label" for="notif_errores">
+                            Notificar errores en procesamiento
+                        </label>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="notif_completados">
+                        <label class="form-check-label" for="notif_completados">
+                            Notificar cuando se completen liquidaciones
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                <div class="form-grouphead">
+                    <h2>Formato de Exportación</h2>
+                </div>
+            </div>
+
+            <div class="col-lg-6 col-12">
+                <div class="form-set">
+                    <label>Formato por Defecto</label>
+                    <select class="form-control select">
+                        <option value="pdf" selected>PDF</option>
+                        <option value="excel">Excel (XLSX)</option>
+                        <option value="csv">CSV</option>
+                        <option value="txt">TXT</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-lg-6 col-12">
+                <div class="form-set">
+                    <label>Codificación de Archivos</label>
+                    <select class="form-control select">
+                        <option value="utf8" selected>UTF-8</option>
+                        <option value="latin1">Latin-1</option>
+                        <option value="windows1252">Windows-1252</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                <div class="form-grouphead">
+                    <h2>Integración con AFIP</h2>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                <div class="alert alert-info">
+                    <i class="fe fe-info me-2"></i>
+                    <strong>Información:</strong> Configure las credenciales de acceso a los servicios web de AFIP para automatizar el envío de declaraciones.
+                </div>
+            </div>
+
+            <div class="col-lg-6 col-12">
+                <div class="form-set">
+                    <label>CUIT Representado</label>
+                    <input type="text" class="form-control" placeholder="20-12345678-9">
+                </div>
+            </div>
+
+            <div class="col-lg-6 col-12">
+                <div class="form-set">
+                    <label>Estado de Conexión</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" value="No Conectado" readonly>
+                        <button class="btn btn-primary" type="button">
+                            <i class="fe fe-zap me-1"></i>Probar Conexión
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-12">
+                <div class="btn-path">
+                    <a asp-controller="Cili" asp-action="Index" class="btn btn-cancel me-3">Cancelar</a>
+                    <button type="button" class="btn btn-submit">
+                        <i class="fe fe-save me-1"></i>Guardar Configuración
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

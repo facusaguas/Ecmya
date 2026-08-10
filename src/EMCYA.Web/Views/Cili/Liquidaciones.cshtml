@@ -1,0 +1,375 @@
+@{
+    ViewData["Title"] = "CILI - Liquidaciones";
+    ViewData["ActiveMenu"] = "Cili";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/assets/css/cili-custom.css">
+}
+
+<div class="page-wrapper page-settings">
+    @await Html.PartialAsync("_CiliSidebar")
+    
+    <div class="content w-100">
+        <div class="content-page-header content-page-headersplit">
+            <h5>Liquidaciones Impositivas</h5>
+            <div class="list-btn">
+                <ul>
+                    <li>
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nueva-liquidacion-modal">
+                            <i class="fa fa-plus me-2"></i>Nueva Liquidación
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <form method="get">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">Cliente</label>
+                                    <select class="form-control select">
+                                        <option value="">Todos</option>
+                                        <option value="1">Empresa ABC S.A.</option>
+                                        <option value="2">Comercio XYZ Ltda.</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Impuesto</label>
+                                    <select class="form-control select">
+                                        <option value="">Todos</option>
+                                        <option value="iva">IVA</option>
+                                        <option value="ganancias">Ganancias</option>
+                                        <option value="iibb">IIBB</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Período</label>
+                                    <input type="month" class="form-control">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Estado</label>
+                                    <select class="form-control select">
+                                        <option value="">Todos</option>
+                                        <option value="pendiente">Pendiente</option>
+                                        <option value="proceso">En Proceso</option>
+                                        <option value="completado">Completado</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-primary me-2">
+                                        <i class="fa fa-search me-1"></i>Buscar
+                                    </button>
+                                    <button type="button" class="btn btn-secondary">
+                                        <i class="fa fa-times me-1"></i>Limpiar
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listado de Liquidaciones -->
+        <div class="row">
+            <div class="col-12">
+                <div class="table-responsive">
+                    <table class="table datatable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Cliente</th>
+                                <th>CUIT</th>
+                                <th>Impuesto</th>
+                                <th>Período</th>
+                                <th>Monto</th>
+                                <th>Vencimiento</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td>Empresa ABC S.A.</td>
+                                <td>30-12345678-9</td>
+                                <td><span class="badge bg-primary">IVA</span></td>
+                                <td>Dic 2025</td>
+                                <td>$125,500.00</td>
+                                <td>20/01/2026</td>
+                                <td><span class="badge bg-success">Completado</span></td>
+                                <td>
+                                    <div class="table-actions d-flex">
+                                        <button class="btn btn-sm btn-outline-primary me-1" title="Ver detalle">
+                                            <i class="fe fe-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success me-1" title="Descargar">
+                                            <i class="fe fe-download"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-info me-1" title="Imprimir">
+                                            <i class="fe fe-printer"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <i class="fe fe-trash-2"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td>Comercio XYZ Ltda.</td>
+                                <td>20-98765432-1</td>
+                                <td><span class="badge bg-info">Ganancias</span></td>
+                                <td>2025</td>
+                                <td>$450,000.00</td>
+                                <td>15/02/2026</td>
+                                <td><span class="badge bg-warning">En Proceso</span></td>
+                                <td>
+                                    <div class="table-actions d-flex">
+                                        <button class="btn btn-sm btn-outline-primary me-1" title="Ver detalle">
+                                            <i class="fe fe-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning me-1" title="Editar">
+                                            <i class="fe fe-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <i class="fe fe-trash-2"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>3</td>
+                                <td>Servicios DEF S.R.L.</td>
+                                <td>33-45678901-2</td>
+                                <td><span class="badge bg-secondary">IIBB</span></td>
+                                <td>Dic 2025</td>
+                                <td>$85,300.00</td>
+                                <td>25/01/2026</td>
+                                <td><span class="badge bg-success">Completado</span></td>
+                                <td>
+                                    <div class="table-actions d-flex">
+                                        <button class="btn btn-sm btn-outline-primary me-1" title="Ver detalle">
+                                            <i class="fe fe-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success me-1" title="Descargar">
+                                            <i class="fe fe-download"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-info me-1" title="Imprimir">
+                                            <i class="fe fe-printer"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <i class="fe fe-trash-2"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>4</td>
+                                <td>Industrias GHI S.A.</td>
+                                <td>30-11223344-5</td>
+                                <td><span class="badge bg-primary">IVA</span></td>
+                                <td>Nov 2025</td>
+                                <td>$320,750.00</td>
+                                <td>20/12/2025</td>
+                                <td><span class="badge bg-success">Completado</span></td>
+                                <td>
+                                    <div class="table-actions d-flex">
+                                        <button class="btn btn-sm btn-outline-primary me-1" title="Ver detalle">
+                                            <i class="fe fe-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success me-1" title="Descargar">
+                                            <i class="fe fe-download"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-info me-1" title="Imprimir">
+                                            <i class="fe fe-printer"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <i class="fe fe-trash-2"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>5</td>
+                                <td>Consultora JKL & Asoc.</td>
+                                <td>27-55667788-9</td>
+                                <td><span class="badge bg-info">Ganancias</span></td>
+                                <td>2025</td>
+                                <td>$275,000.00</td>
+                                <td>15/02/2026</td>
+                                <td><span class="badge bg-danger">Pendiente</span></td>
+                                <td>
+                                    <div class="table-actions d-flex">
+                                        <button class="btn btn-sm btn-outline-primary me-1" title="Ver detalle">
+                                            <i class="fe fe-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-warning me-1" title="Editar">
+                                            <i class="fe fe-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <i class="fe fe-trash-2"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nueva Liquidación -->
+<div class="modal fade" id="nueva-liquidacion-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Nueva Liquidación</h5>
+                <button type="button" class="btn-close close-modal" data-bs-dismiss="modal">
+                    <i class="fe fe-x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-set">
+                            <label>Cliente</label>
+                            <select class="form-control select" required>
+                                <option value="">-- Seleccionar cliente --</option>
+                                <option value="1">Empresa ABC S.A.</option>
+                                <option value="2">Comercio XYZ Ltda.</option>
+                                <option value="3">Servicios DEF S.R.L.</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-set">
+                            <label>Tipo de Impuesto</label>
+                            <select class="form-control select" required>
+                                <option value="">-- Seleccionar impuesto --</option>
+                                <option value="iva">IVA</option>
+                                <option value="ganancias">Ganancias</option>
+                                <option value="iibb">Ingresos Brutos</option>
+                                <option value="autonomos">Autónomos</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-set">
+                            <label>Período</label>
+                            <input type="month" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-set">
+                            <label>Fecha de Vencimiento</label>
+                            <input type="date" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="form-set">
+                            <label>Observaciones</label>
+                            <textarea class="form-control" rows="3" placeholder="Notas adicionales..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer pt-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-submit">Crear Liquidación</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        // Asegurar que los modales funcionen correctamente
+        document.addEventListener('DOMContentLoaded', function() {
+            // Función para corregir z-index del modal
+            function fixModalZIndex(modal) {
+                // Ocultar el loader
+                var overlayer = document.getElementById('overlayer');
+                if (overlayer) {
+                    overlayer.style.display = 'none';
+                    overlayer.classList.remove('show');
+                }
+                
+                // Forzar z-index del modal
+                modal.style.zIndex = '1055';
+                modal.style.display = 'block';
+                
+                // Forzar z-index del backdrop
+                setTimeout(function() {
+                    var backdrops = document.querySelectorAll('.modal-backdrop');
+                    backdrops.forEach(function(backdrop) {
+                        backdrop.style.zIndex = '1040';
+                        backdrop.style.opacity = '0.5';
+                        backdrop.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+                    });
+                    
+                    // Forzar z-index del contenido del modal
+                    var modalDialog = modal.querySelector('.modal-dialog');
+                    if (modalDialog) {
+                        modalDialog.style.zIndex = '1056';
+                        modalDialog.style.pointerEvents = 'all';
+                    }
+                    
+                    var modalContent = modal.querySelector('.modal-content');
+                    if (modalContent) {
+                        modalContent.style.zIndex = '1057';
+                        modalContent.style.backgroundColor = '#ffffff';
+                        modalContent.style.pointerEvents = 'all';
+                    }
+                }, 50);
+            }
+            
+            // Aplicar a todos los modales
+            var modals = document.querySelectorAll('.modal');
+            modals.forEach(function(modal) {
+                // Al mostrar el modal
+                modal.addEventListener('show.bs.modal', function() {
+                    fixModalZIndex(modal);
+                });
+                
+                // Después de que el modal se muestre completamente
+                modal.addEventListener('shown.bs.modal', function() {
+                    fixModalZIndex(modal);
+                });
+                
+                // Al ocultar el modal, restaurar el loader
+                modal.addEventListener('hidden.bs.modal', function() {
+                    var overlayer = document.getElementById('overlayer');
+                    if (overlayer) {
+                        overlayer.style.display = '';
+                    }
+                });
+            });
+            
+            // Fix adicional: interceptar clicks en botones de modal
+            var modalButtons = document.querySelectorAll('[data-bs-toggle="modal"]');
+            modalButtons.forEach(function(button) {
+                button.addEventListener('click', function(e) {
+                    var targetModalId = button.getAttribute('data-bs-target');
+                    if (targetModalId) {
+                        var targetModal = document.querySelector(targetModalId);
+                        if (targetModal) {
+                            setTimeout(function() {
+                                fixModalZIndex(targetModal);
+                            }, 100);
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -17,9 +17,10 @@ public class ClientsController : Controller
         _arcaService   = arcaService;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(ClientFilterDto? filter)
     {
-        var clients = await _clientService.GetAllAsync();
+        var clients = await _clientService.GetAllAsync(filter);
+        ViewBag.Filter = filter ?? new ClientFilterDto();
         return View(clients);
     }
 

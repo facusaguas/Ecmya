@@ -1,0 +1,127 @@
+/* ========================================
+   TRANSICIONES RÁPIDAS ENTRE PÁGINAS
+   ======================================== */
+
+/* Transición suave del contenido */
+.page-wrapper {
+    animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Loader optimizado */
+#overlayer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.9);
+    z-index: 999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+#overlayer.show {
+    display: flex;
+}
+
+/* Nunca mostrar el overlayer cuando hay un modal abierto */
+body.modal-open #overlayer {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    z-index: -1 !important;
+}
+
+.loader {
+    width: 48px;
+    height: 48px;
+    border: 3px solid #f3f3f3;
+    border-radius: 50%;
+    border-top: 3px solid #3498db;
+    animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Transiciones suaves en enlaces */
+a {
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Transiciones en botones */
+.btn {
+    transition: all 0.15s ease-in-out;
+}
+
+/* Transiciones en tablas */
+.table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+/* Transiciones en cards */
+.card {
+    transition: box-shadow 0.15s ease;
+}
+
+/* Optimización para modales */
+.modal {
+    transition: opacity 0.15s linear;
+}
+
+.modal.fade .modal-dialog {
+    transition: transform 0.2s ease-out;
+}
+
+/* Transición para sidebar */
+.sidebar {
+    transition: margin-left 0.2s ease;
+}
+
+/* Preload hint para recursos críticos */
+body::after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    z-index: -1;
+}
+
+/* Optimización para inputs */
+input, select, textarea {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Eliminar delay en touch devices */
+a, button, input, select, textarea {
+    touch-action: manipulation;
+}
+
+/* Hardware acceleration */
+.page-wrapper,
+.sidebar,
+.header {
+    will-change: auto;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+}
+
+/* Reducir jank en scroll */
+* {
+    -webkit-overflow-scrolling: touch;
+}
