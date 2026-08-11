@@ -9957,6 +9957,7 @@ fieldset {
   top: 0;
   z-index: 9999;
   background: #ffffff;
+  display: none;
 }
 
 .loader {
