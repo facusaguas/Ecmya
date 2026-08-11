@@ -18,32 +18,9 @@ public class ClientService : IClientService
         _encryption = encryption;
     }
 
-    public async Task<List<ClientListItemDto>> GetAllAsync(ClientFilterDto? filter = null)
-    {
-        var query = _db.Clients
+    public async Task<List<ClientListItemDto>> GetAllAsync() =>
+        await _db.Clients
             .Include(c => c.City).ThenInclude(ci => ci!.Province)
-            .AsQueryable();
-
-        // Aplicar filtros si están presentes
-        if (filter != null)
-        {
-            if (!string.IsNullOrWhiteSpace(filter.FirstName))
-            {
-                query = query.Where(c => c.FirstName.ToLower().Contains(filter.FirstName.ToLower()));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.LastName))
-            {
-                query = query.Where(c => c.LastName.ToLower().Contains(filter.LastName.ToLower()));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.Company))
-            {
-                query = query.Where(c => c.Company.ToLower().Contains(filter.Company.ToLower()));
-            }
-        }
-
-        return await query
             .OrderBy(c => c.FirstName)
             .Select(c => new ClientListItemDto
             {
@@ -58,7 +35,6 @@ public class ClientService : IClientService
                 CreatedAt   = c.CreatedAt
             })
             .ToListAsync();
-    }
 
     public async Task<ClientFormDto?> GetByIdAsync(int id)
     {
