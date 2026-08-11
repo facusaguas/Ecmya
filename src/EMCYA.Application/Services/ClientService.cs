@@ -54,6 +54,7 @@ public class ClientService : IClientService
             Phone      = client.Phone,
             Company    = client.Company,
             Address    = client.Address,
+            Arca       = client.Arca,
             ProvinceId = client.City?.ProvinceId,
             CityId     = client.CityId,
             IsActive   = client.IsActive,
@@ -92,6 +93,7 @@ public class ClientService : IClientService
             Phone        = dto.Phone,
             Company      = dto.Company,
             Address      = dto.Address,
+            Arca         = dto.Arca,
             CityId       = dto.CityId,
             RoleId       = roleCliente.Id,
             IsActive     = dto.IsActive,
@@ -116,6 +118,7 @@ public class ClientService : IClientService
         client.Phone      = dto.Phone;
         client.Company    = dto.Company;
         client.Address    = dto.Address;
+        client.Arca       = dto.Arca;
         client.CityId     = dto.CityId;
         client.IsActive   = dto.IsActive;
         client.UpdatedAt  = DateTime.UtcNow;

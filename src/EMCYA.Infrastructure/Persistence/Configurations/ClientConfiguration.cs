@@ -18,6 +18,7 @@ public class ClientConfiguration : IEntityTypeConfiguration<Client>
         builder.Property(c => c.Phone).HasMaxLength(30);
         builder.Property(c => c.Company).HasMaxLength(200);
         builder.Property(c => c.Address).HasMaxLength(300);
+        builder.Property(c => c.Arca).HasMaxLength(13);
         builder.Property(c => c.IsActive).HasDefaultValue(true);
 
         builder.HasOne(c => c.Role)

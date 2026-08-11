@@ -80,6 +80,12 @@
                 </div>
                 <div class="col-lg-6">
                     <div class="form-set">
+                        <label asp-for="Arca">Arca</label>
+                        <input asp-for="Arca" class="form-control" placeholder="20-12345678-9">
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="form-set">
                         <label asp-for="ProvinceId">Provincia</label>
                         <select asp-for="ProvinceId" asp-items="@(new SelectList(Model.Provinces, "Id", "Name"))" class="select form-control" id="province-select">
                             <option value="">-- Seleccionar provincia --</option>
