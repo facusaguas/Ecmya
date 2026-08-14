@@ -983,7 +983,8 @@ $(function() {
 		})
 	}
 	
-	// Loader
+	// Loader - Deshabilitado para quitar animación entre páginas
+	/*
 	setTimeout(function () {
 		$('#loader');
 		setTimeout(function () {
@@ -991,6 +992,7 @@ $(function() {
 			$("#overlayer").delay(2000).fadeOut("slow");
 		}, 100);
 	}, 500);
+	*/
 
 	if($('.sidebar .active').length > 0) {
 		var container = $('div'),

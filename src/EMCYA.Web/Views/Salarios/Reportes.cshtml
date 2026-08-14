@@ -1,0 +1,826 @@
+@model List<EMCYA.Application.DTOs.ClientListItemDto>
+
+@{
+    ViewData["Title"] = "Reportes de Sueldos";
+}
+
+@section Styles {
+    <link href="https://cdn.jsdelivr.net/npm/dropzone@5.9.3/dist/min/dropzone.min.css" rel="stylesheet" />
+    <style>
+        .page-wrapper.page-settings {
+            padding: 0;
+        }
+        
+        .page-wrapper.page-settings .content {
+            padding: 30px;
+            padding-left: 20px;
+        }
+        
+        .filter-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+        
+        .report-filters {
+            display: flex;
+            gap: 15px;
+            align-items: end;
+            margin-top: 20px;
+        }
+        
+        .filter-group {
+            flex: 1;
+        }
+        
+        .report-grid {
+            margin-top: 20px;
+        }
+        
+        .badge-pendiente {
+            background-color: #ffc107;
+            color: #000;
+        }
+        
+        .badge-completado {
+            background-color: #28a745;
+            color: #fff;
+        }
+        
+        .badge-revision {
+            background-color: #17a2b8;
+            color: #fff;
+        }
+        
+        .content-sidelink {
+            min-width: 250px;
+            border-right: 1px solid #e5e5e5;
+            padding: 20px;
+        }
+        
+        .content-page-header {
+            margin-bottom: 25px;
+        }
+        
+        .content-page-header h5 {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        /* Estilos para Dropzone */
+        .dropzone {
+            border: 2px dashed #0087F7;
+            border-radius: 5px;
+            background: #f8f9fa;
+            padding: 20px;
+            min-height: 150px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .dropzone:hover {
+            background: #e9ecef;
+            border-color: #0056b3;
+        }
+
+        .dropzone .dz-message {
+            text-align: center;
+            margin: 2em 0;
+            font-size: 16px;
+            color: #6c757d;
+        }
+
+        .dropzone .dz-message .dz-button {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+        }
+
+        .file-list-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+
+        .file-item-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .file-item-icon {
+            font-size: 24px;
+            color: #0087F7;
+        }
+
+        .file-item-details {
+            flex: 1;
+        }
+
+        .file-item-name {
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 2px;
+        }
+
+        .file-item-size {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .file-item-actions {
+            display: flex;
+            gap: 5px;
+        }
+    </style>
+}
+
+<div class="page-settings">
+    <div class="content-sidelink">
+        <div class="content-sidelinkheading">
+            <h6>Sueldos</h6>
+        </div>
+        <div class="content-sidelinkmenu">
+            <ul>
+                <li><h5>Gestión de Sueldos</h5></li>
+                <li><a class="active" href="@Url.Action("Reportes", "Salarios")">Reportes</a></li>
+                <li><a href="@Url.Action("Liquidaciones", "Salarios")">Liquidaciones</a></li>
+                <li><a href="@Url.Action("Configuracion", "Salarios")">Configuración</a></li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="content w-100">
+        <div class="content-page-header">
+            <h5>Reportes de Sueldos</h5>
+        </div>
+
+        <!-- Sección de Selección de Cliente -->
+        <div class="filter-section">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="form-grouphead">
+                        <h2>Seleccionar Cliente</h2>
+                    </div>
+                </div>
+                <div class="col-lg-8 col-md-8 col-12">
+                    <div class="form-set">
+                        <label>Cliente</label>
+                        <select id="clienteSelect" class="form-control select2" style="width: 100%;">
+                            <option value="">Seleccione un cliente...</option>
+                            @foreach (var cliente in Model)
+                            {
+                                <option value="@cliente.Id">@(cliente.Company ?? cliente.FullName)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-4 col-12">
+                    <button type="button" id="btnCargarReportes" style="margin-top: 25px;" class="btn btn-primary w-100" disabled>
+                        <i class="fe fe-search me-2"></i>Cargar Reportes
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sección de Grilla de Reportes (oculta inicialmente) -->
+        <div id="reportesSection" style="display: none; padding: 15px;">
+            <div class="row mb-3">
+                <div class="col-lg-12">
+                    <div class="form-grouphead d-flex justify-content-between align-items-center">
+                        <h2>Reportes del Cliente</h2>
+                        <button type="button" class="btn btn-success" id="btnNuevoReporte">
+                            <i class="fe fe-plus me-2"></i>Nuevo Reporte
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros de Reportes -->
+            <div class="report-filters">
+                <div class="filter-group">
+                    <label>Mes</label>
+                    <select id="filtroMes" class="form-control">
+                        <option value="">Todos</option>
+                        <option value="1">Enero</option>
+                        <option value="2">Febrero</option>
+                        <option value="3">Marzo</option>
+                        <option value="4">Abril</option>
+                        <option value="5">Mayo</option>
+                        <option value="6">Junio</option>
+                        <option value="7">Julio</option>
+                        <option value="8">Agosto</option>
+                        <option value="9">Septiembre</option>
+                        <option value="10">Octubre</option>
+                        <option value="11">Noviembre</option>
+                        <option value="12">Diciembre</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Año</label>
+                    <select id="filtroAnio" class="form-control">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Tipo de Reporte</label>
+                    <select id="filtroTipo" class="form-control">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <button type="button" id="btnFiltrar" class="btn btn-info w-100">
+                        <i class="fe fe-filter me-2"></i>Filtrar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grilla de Reportes -->
+            <div class="report-grid">
+                <div class="table-responsive">
+                    <table id="reportesTable" class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tipo de Reporte</th>
+                                <th>Mes</th>
+                                <th>Año</th>
+                                <th>Fecha Creación</th>
+                                <th>Estado</th>
+                                <th>Archivos</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportesTableBody">
+                            <!-- Los datos se cargarán dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Ver/Editar Reporte -->
+<div class="modal fade" id="reporteModal" tabindex="-1" aria-labelledby="reporteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reporteModalLabel">Detalle del Reporte</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="reporteForm">
+                    <input type="hidden" id="reporteId" name="Id" value="0" />
+                    <input type="hidden" id="reporteClienteId" name="ClienteId" />
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-set mb-3">
+                                <label>Tipo de Reporte <span class="text-danger">*</span></label>
+                                <select id="reporteTipo" name="TipoReporte" class="form-control" required>
+                                    <option value="">Seleccione...</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-set mb-3">
+                                <label>Mes <span class="text-danger">*</span></label>
+                                <select id="reporteMes" name="Mes" class="form-control" required>
+                                    <option value="">Mes</option>
+                                    <option value="1">Enero</option>
+                                    <option value="2">Febrero</option>
+                                    <option value="3">Marzo</option>
+                                    <option value="4">Abril</option>
+                                    <option value="5">Mayo</option>
+                                    <option value="6">Junio</option>
+                                    <option value="7">Julio</option>
+                                    <option value="8">Agosto</option>
+                                    <option value="9">Septiembre</option>
+                                    <option value="10">Octubre</option>
+                                    <option value="11">Noviembre</option>
+                                    <option value="12">Diciembre</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-set mb-3">
+                                <label>Año <span class="text-danger">*</span></label>
+                                <input type="number" id="reporteAnio" name="Anio" class="form-control" min="2000" max="2100" required />
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-set mb-3">
+                                <label>Estado <span class="text-danger">*</span></label>
+                                <select id="reporteEstado" name="Estado" class="form-control" required>
+                                    <option value="Nuevo" selected>Nuevo</option>
+                                    <option value="Revision">En Revisión</option>
+                                    <option value="Completado">Completado</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sección de carga de archivos -->
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-set mb-3">
+                                <label>Archivos del Reporte</label>
+                                <div id="myDropzone" class="dropzone">
+                                    <div class="dz-message">
+                                        <i class="fe fe-upload" style="font-size: 48px; color: #0087F7; display: block; margin-bottom: 10px;"></i>
+                                        <span>Arrastra archivos aquí o haz clic para seleccionar</span>
+                                        <br>
+                                        <small class="text-muted">(Puedes subir múltiples archivos)</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista de archivos subidos -->
+                    <div class="row" id="archivosListSection" style="display: none;">
+                        <div class="col-md-12">
+                            <div class="form-set mb-3">
+                                <label>Archivos Adjuntos</label>
+                                <div class="file-list-section" id="archivosList">
+                                    <!-- Los archivos se mostrarán aquí dinámicamente -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarReporte">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/dropzone@5.9.3/dist/min/dropzone.min.js"></script>
+    <script>
+        // Deshabilitar auto-discover de Dropzone
+        Dropzone.autoDiscover = false;
+
+        $(document).ready(function() {
+            debugger
+            let clienteSeleccionado = null;
+            let dataTable = null;
+            let myDropzone = null;
+            let archivosSubidos = [];
+            const mesesNombres = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                                  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            
+            // Inicializar Dropzone
+            function initDropzone() {
+                if (myDropzone) {
+                    myDropzone.destroy();
+                }
+                
+                myDropzone = new Dropzone("#myDropzone", {
+                    url: "@Url.Action("UploadFiles", "Salarios")",
+                    autoProcessQueue: false,
+                    uploadMultiple: true,
+                    parallelUploads: 10,
+                    maxFiles: 20,
+                    maxFilesize: 50,
+                    addRemoveLinks: true,
+                    dictDefaultMessage: "Arrastra archivos aquí o haz clic para seleccionar",
+                    dictRemoveFile: "Eliminar",
+                    dictCancelUpload: "Cancelar",
+                    dictMaxFilesExceeded: "No puedes subir más archivos",
+                    
+                    init: function() {
+                        this.on("addedfile", function(file) {
+                            archivosSubidos.push(file);
+                            actualizarListaArchivos();
+                        });
+                        
+                        this.on("removedfile", function(file) {
+                            const index = archivosSubidos.indexOf(file);
+                            if (index > -1) {
+                                archivosSubidos.splice(index, 1);
+                            }
+                            actualizarListaArchivos();
+                        });
+                    }
+                });
+            }
+            
+            // Actualizar lista visual de archivos
+            function actualizarListaArchivos() {
+                const lista = $('#archivosList');
+                const section = $('#archivosListSection');
+                
+                if (archivosSubidos.length === 0) {
+                    section.hide();
+                    return;
+                }
+                
+                section.show();
+                lista.empty();
+                
+                archivosSubidos.forEach(function(file, index) {
+                    const sizeKB = (file.size / 1024).toFixed(2);
+                    const extension = file.name.split('.').pop().toLowerCase();
+                    let iconClass = 'fe-file';
+                    
+                    if (['pdf'].includes(extension)) iconClass = 'fe-file-text';
+                    else if (['doc', 'docx'].includes(extension)) iconClass = 'fe-file-text';
+                    else if (['xls', 'xlsx', 'csv'].includes(extension)) iconClass = 'fe-grid';
+                    else if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) iconClass = 'fe-image';
+                    else if (['zip', 'rar', '7z'].includes(extension)) iconClass = 'fe-archive';
+                    
+                    const fileHtml = `
+                        <div class="file-item" data-index="${index}">
+                            <div class="file-item-info">
+                                <i class="fe ${iconClass} file-item-icon"></i>
+                                <div class="file-item-details">
+                                    <div class="file-item-name">${file.name}</div>
+                                    <div class="file-item-size">${sizeKB} KB</div>
+                                </div>
+                            </div>
+                            <div class="file-item-actions">
+                                <button type="button" class="btn btn-sm btn-danger" onclick="eliminarArchivo(${index})">
+                                    <i class="fe fe-trash-2"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    lista.append(fileHtml);
+                });
+            }
+            
+            // Función global para eliminar archivo
+            window.eliminarArchivo = function(index) {
+                const file = archivosSubidos[index];
+                if (myDropzone) {
+                    myDropzone.removeFile(file);
+                }
+            };
+            
+            // Inicializar Select2
+
+            
+            // Habilitar botón cuando se selecciona un cliente
+            $('#clienteSelect').on('change', function() {
+                debugger
+                const clienteId = $(this).val();
+                $('#btnCargarReportes').prop('disabled', !clienteId);
+                clienteSeleccionado = clienteId ? parseInt(clienteId) : null;
+            });
+            
+            // Cargar reportes al hacer clic en el botón
+            $('#btnCargarReportes').on('click', function() {
+                if (!clienteSeleccionado) return;
+                
+                cargarReportes();
+                cargarTiposReporte();
+                cargarAnios();
+                $('#reportesSection').show();
+            });
+            
+            // Filtrar reportes
+            $('#btnFiltrar').on('click', function() {
+                cargarReportes();
+            });
+            
+            // Nuevo reporte
+            $('#btnNuevoReporte').on('click', function() {
+                limpiarFormulario();
+                initDropzone();
+                $('#reporteClienteId').val(clienteSeleccionado);
+                $('#reporteModalLabel').text('Nuevo Reporte');
+                $('#reporteModal').modal('show');
+            });
+            
+            // Guardar reporte
+            $('#btnGuardarReporte').on('click', function() {
+                guardarReporte();
+            });
+            
+            // Función para cargar reportes
+            function cargarReportes() {
+                const mes = $('#filtroMes').val();
+                const anio = $('#filtroAnio').val();
+                const tipo = $('#filtroTipo').val();
+                
+                $.ajax({
+                    url: '@Url.Action("GetReportesByCliente", "Salarios")',
+                    type: 'GET',
+                    data: {
+                        clienteId: clienteSeleccionado,
+                        mes: mes || null,
+                        anio: anio || null,
+                        tipoReporte: tipo || null
+                    },
+                    success: function(data) {
+                        renderizarTabla(data);
+                    },
+                    error: function() {
+                        alert('Error al cargar los reportes');
+                    }
+                });
+            }
+            
+            // Función para renderizar la tabla
+            function renderizarTabla(reportes) {
+                if (dataTable) {
+                    dataTable.destroy();
+                }
+                
+                const tbody = $('#reportesTableBody');
+                tbody.empty();
+                
+                reportes.forEach(function(reporte) {
+                    const estadoBadge = getEstadoBadge(reporte.status);
+                    const cantidadArchivos = reporte.files ? reporte.files.length : 0;
+                    const archivosText = cantidadArchivos === 1 ? '1 archivo' : `${cantidadArchivos} archivos`;
+                    
+                    const row = `
+                        <tr>
+                            <td>${reporte.id}</td>
+                            <td>${reporte.reportType}</td>
+                            <td>${mesesNombres[reporte.month]}</td>
+                            <td>${reporte.year}</td>
+                            <td>${new Date(reporte.createdAt).toLocaleDateString('es-AR')}</td>
+                            <td><span class="badge ${estadoBadge}">${reporte.status}</span></td>
+                            <td><span class="badge bg-info">${archivosText}</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-info" onclick="verReporte(${reporte.id})">
+                                    <i class="fe fe-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-primary" onclick="editarReporte(${reporte.id})">
+                                    <i class="fe fe-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger" onclick="eliminarReporte(${reporte.id})">
+                                    <i class="fe fe-trash-2"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.append(row);
+                });
+                
+                dataTable = $('#reportesTable').DataTable({
+                    language: {
+                        url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
+                    },
+                    order: [[4, 'desc']]
+                });
+            }
+            
+            // Función para obtener clase de badge según estado
+            function getEstadoBadge(estado) {
+                switch(estado) {
+                    case 'Pendiente': return 'badge-pendiente';
+                    case 'En Revision': return 'badge-revision';
+                    case 'Completado': return 'badge-completado';
+                    default: return 'badge-secondary';
+                }
+            }
+            
+            // Función para cargar tipos de reporte
+            function cargarTiposReporte() {
+                $.ajax({
+                    url: '@Url.Action("GetTiposReporte", "Salarios")',
+                    type: 'GET',
+                    success: function(data) {
+                        const selectFiltro = $('#filtroTipo');
+                        const selectForm = $('#reporteTipo');
+                        
+                        selectFiltro.empty().append('<option value="">Todos</option>');
+                        selectForm.empty().append('<option value="">Seleccione...</option>');
+                        
+                        data.forEach(function(tipo) {
+                            selectFiltro.append(`<option value="${tipo.code}">${tipo.name}</option>`);
+                            selectForm.append(`<option value="${tipo.code}">${tipo.name}</option>`);
+                        });
+                    }
+                });
+            }
+            
+            // Función para cargar años (últimos 5 años + próximo)
+            function cargarAnios() {
+                const selectAnio = $('#filtroAnio');
+                const currentYear = new Date().getFullYear();
+                
+                selectAnio.empty().append('<option value="">Todos</option>');
+                for (let i = currentYear + 1; i >= currentYear - 5; i--) {
+                    selectAnio.append(`<option value="${i}">${i}</option>`);
+                }
+                
+                // También actualizar el input del formulario
+                $('#reporteAnio').val(currentYear);
+            }
+            
+            // Función para ver reporte
+            window.verReporte = function(id) {
+                $.ajax({
+                    url: '@Url.Action("GetReporteDetalle", "Salarios")',
+                    type: 'GET',
+                    data: { id: id },
+                    success: function(data) {
+                        $('#reporteId').val(data.id);
+                        $('#reporteClienteId').val(data.clientId);
+                        $('#reporteTipo').val(data.reportType).prop('disabled', true);
+                        $('#reporteMes').val(data.month).prop('disabled', true);
+                        $('#reporteAnio').val(data.year).prop('disabled', true);
+                        $('#reporteEstado').val(data.status).prop('disabled', true);
+                        
+                        if (data.files && data.files.length > 0) {
+                            mostrarArchivosExistentes(data.files);
+                        }
+                        
+                        $('#myDropzone').hide();
+                        $('#btnGuardarReporte').hide();
+                        $('#reporteModalLabel').text('Ver Reporte');
+                        $('#reporteModal').modal('show');
+                    }
+                });
+            };
+            
+            function mostrarArchivosExistentes(archivos) {
+                const lista = $('#archivosList');
+                const section = $('#archivosListSection');
+                section.show();
+                lista.empty();
+                
+                const downloadUrl = '@Url.Action("DownloadFile", "Salarios")';
+                
+                archivos.forEach(function(archivo) {
+                    const extension = archivo.extension.replace('.', '');
+                    let iconClass = 'fe-file';
+                    if (['pdf'].includes(extension)) iconClass = 'fe-file-text';
+                    else if (['doc', 'docx'].includes(extension)) iconClass = 'fe-file-text';
+                    else if (['xls', 'xlsx', 'csv'].includes(extension)) iconClass = 'fe-grid';
+                    else if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) iconClass = 'fe-image';
+                    
+                    const fileHtml = `
+                        <div class="file-item">
+                            <div class="file-item-info">
+                                <i class="fe ${iconClass} file-item-icon"></i>
+                                <div class="file-item-details">
+                                    <div class="file-item-name">${archivo.fileName}</div>
+                                    <div class="file-item-size">Subido: ${new Date(archivo.uploadedAt).toLocaleDateString('es-AR')}</div>
+                                </div>
+                            </div>
+                            <div class="file-item-actions">
+                                <a href="${downloadUrl}?id=${archivo.id}" class="btn btn-sm btn-success" target="_blank">
+                                    <i class="fe fe-download"></i>
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                    lista.append(fileHtml);
+                });
+            }
+            
+            // Función para editar reporte
+            window.editarReporte = function(id) {
+                $.ajax({
+                    url: '@Url.Action("GetReporteDetalle", "Salarios")',
+                    type: 'GET',
+                    data: { id: id },
+                    success: function(data) {
+                        initDropzone();
+                        $('#reporteId').val(data.id);
+                        $('#reporteClienteId').val(data.clientId);
+                        $('#reporteTipo').val(data.reportType).prop('disabled', false);
+                        $('#reporteMes').val(data.month).prop('disabled', false);
+                        $('#reporteAnio').val(data.year).prop('disabled', false);
+                        $('#reporteEstado').val(data.status).prop('disabled', false);
+                        
+                        if (data.files && data.files.length > 0) {
+                            mostrarArchivosExistentes(data.files);
+                        }
+                        
+                        $('#myDropzone').show();
+                        $('#btnGuardarReporte').show();
+                        $('#reporteModalLabel').text('Editar Reporte');
+                        $('#reporteModal').modal('show');
+                    }
+                });
+            };
+            
+            // Función para eliminar reporte
+            window.eliminarReporte = function(id) {
+                if (!confirm('¿Está seguro de eliminar este reporte?')) return;
+                
+                $.ajax({
+                    url: '@Url.Action("DeleteReporte", "Salarios")',
+                    type: 'POST',
+                    data: {
+                        id: id,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function() {
+                        alert('Reporte eliminado correctamente');
+                        cargarReportes();
+                    },
+                    error: function() {
+                        alert('Error al eliminar el reporte');
+                    }
+                });
+            };
+            
+            // Función para guardar reporte
+            function guardarReporte() {
+                debugger
+                const form = $('#reporteForm');
+                if (!form[0].checkValidity()) {
+                    form[0].reportValidity();
+                    return;
+                }
+                
+                const formData = new FormData();
+                formData.append('Id', $('#reporteId').val());
+                formData.append('ClientId', $('#reporteClienteId').val());
+                formData.append('ReportType', $('#reporteTipo').val());
+                formData.append('Month', $('#reporteMes').val());
+                formData.append('Year', $('#reporteAnio').val());
+                formData.append('Status', $('#reporteEstado').val());
+                
+                if (myDropzone) {
+                    const files = myDropzone.getAcceptedFiles();
+                    files.forEach(function(file) {
+                        formData.append('Files', file);
+                    });
+                }
+                
+                const reporteId = parseInt($('#reporteId').val());
+                const url = reporteId > 0 
+                    ? '@Url.Action("UpdateReporte", "Salarios")'
+                    : '@Url.Action("CreateReporte", "Salarios")';
+                
+                $.ajax({
+                    url: url,
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function() {
+                        alert('Reporte guardado correctamente');
+                        $('#reporteModal').modal('hide');
+                        cargarReportes();
+                    },
+                    error: function(xhr) {
+                        alert('Error al guardar el reporte: ' + (xhr.responseText || 'Error desconocido'));
+                    }
+                });
+            }
+            
+            // Función para limpiar formulario
+            function limpiarFormulario() {
+                $('#reporteForm')[0].reset();
+                $('#reporteId').val('0');
+                $('#reporteTipo, #reporteMes, #reporteAnio, #reporteEstado')
+                    .prop('disabled', false);
+                $('#btnGuardarReporte').show();
+                $('#myDropzone').show();
+                $('#reporteAnio').val(new Date().getFullYear());
+                archivosSubidos = [];
+                $('#archivosListSection').hide();
+                $('#archivosList').empty();
+                
+                if (myDropzone) {
+                    myDropzone.removeAllFiles();
+                }
+            }
+            
+            // Limpiar formulario al cerrar modal
+            $('#reporteModal').on('hidden.bs.modal', function() {
+                limpiarFormulario();
+            });
+        });
+    </script>
+    
+    @Html.AntiForgeryToken()
+}

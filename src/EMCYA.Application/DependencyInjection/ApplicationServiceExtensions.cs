@@ -12,6 +12,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IClientService, ClientService>();
         services.AddScoped<IArcaAccessService, ArcaAccessService>();
+        services.AddScoped<IReportService, ReportService>();
         return services;
     }
 }

@@ -13,6 +13,8 @@ public class AppDbContext : DbContext
     public DbSet<Province> Provinces => Set<Province>();
     public DbSet<City> Cities => Set<City>();
     public DbSet<ArcaAccess> ArcaAccesses => Set<ArcaAccess>();
+    public DbSet<Report> Reports => Set<Report>();
+    public DbSet<ReportFile> ReportFiles => Set<ReportFile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

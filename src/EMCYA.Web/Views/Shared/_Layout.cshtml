@@ -137,7 +137,22 @@
                             <a asp-controller="Home" asp-action="Index"><i class="fe fe-grid"></i> <span>Impuestos</span></a>
                         </li>
                         <li>
-                            <a asp-controller="Home" asp-action="Index"><i class="fe fe-grid"></i> <span>Sueldos</span></a>
+                            <a asp-controller="Salarios" asp-action="Reportes" class="@(ViewData["ActiveMenu"]?.ToString() == "Salarios" ? "active" : "")"><i class="fe fe-dollar-sign"></i>Sueldos</a>
+                        </li>
+                        <li class="submenu">
+                            <a href="javascript:void(0);">
+                                <span>Sueldos</span>
+                                <span class="menu-arrow"><i class="fe fe-chevron-right"></i></span>
+                            </a>
+                            <ul>
+ 
+                                <li>
+                                    <a href="javascript:void(0);">Liquidaciones</a>
+                                </li>
+                                <li>
+                                    <a href="javascript:void(0);">Configuración</a>
+                                </li>
+                            </ul>
                         </li>
                         <li>
                             <a asp-controller="Home" asp-action="Index"><i class="fe fe-grid"></i> <span>Auditorias</span></a>
