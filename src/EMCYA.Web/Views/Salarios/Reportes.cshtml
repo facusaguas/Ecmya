@@ -7,15 +7,6 @@
 @section Styles {
     <link href="https://cdn.jsdelivr.net/npm/dropzone@5.9.3/dist/min/dropzone.min.css" rel="stylesheet" />
     <style>
-        .page-wrapper.page-settings {
-            padding: 0;
-        }
-        
-        .page-wrapper.page-settings .content {
-            padding: 30px;
-            padding-left: 20px;
-        }
-        
         .filter-section {
             background: #f8f9fa;
             padding: 20px;
@@ -51,12 +42,6 @@
         .badge-revision {
             background-color: #17a2b8;
             color: #fff;
-        }
-        
-        .content-sidelink {
-            min-width: 250px;
-            border-right: 1px solid #e5e5e5;
-            padding: 20px;
         }
         
         .content-page-header {
@@ -153,128 +138,110 @@
     </style>
 }
 
-<div class="page-settings">
-    <div class="content-sidelink">
-        <div class="content-sidelinkheading">
-            <h6>Sueldos</h6>
+<div class="content-page-header">
+    <h5>Reportes de Sueldos</h5>
+</div>
+
+<!-- Sección de Selección de Cliente -->
+<div class="filter-section">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="form-grouphead">
+                <h2>Seleccionar Cliente</h2>
+            </div>
         </div>
-        <div class="content-sidelinkmenu">
-            <ul>
-                <li><h5>Gestión de Sueldos</h5></li>
-                <li><a class="active" href="@Url.Action("Reportes", "Salarios")">Reportes</a></li>
-                <li><a href="@Url.Action("Liquidaciones", "Salarios")">Liquidaciones</a></li>
-                <li><a href="@Url.Action("Configuracion", "Salarios")">Configuración</a></li>
-            </ul>
+        <div class="col-lg-8 col-md-8 col-12">
+            <div class="form-set">
+                <label>Cliente</label>
+                <select id="clienteSelect" class="form-control select2" style="width: 100%;">
+                    <option value="">Seleccione un cliente...</option>
+                    @foreach (var cliente in Model)
+                    {
+                        <option value="@cliente.Id">@(cliente.Company ?? cliente.FullName)</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-4 col-12">
+            <button type="button" id="btnCargarReportes" style="margin-top: 25px;" class="btn btn-primary w-100" disabled>
+                <i class="fe fe-search me-2"></i>Cargar Reportes
+            </button>
         </div>
     </div>
-    
-    <div class="content w-100">
-        <div class="content-page-header">
-            <h5>Reportes de Sueldos</h5>
-        </div>
+</div>
 
-        <!-- Sección de Selección de Cliente -->
-        <div class="filter-section">
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="form-grouphead">
-                        <h2>Seleccionar Cliente</h2>
-                    </div>
-                </div>
-                <div class="col-lg-8 col-md-8 col-12">
-                    <div class="form-set">
-                        <label>Cliente</label>
-                        <select id="clienteSelect" class="form-control select2" style="width: 100%;">
-                            <option value="">Seleccione un cliente...</option>
-                            @foreach (var cliente in Model)
-                            {
-                                <option value="@cliente.Id">@(cliente.Company ?? cliente.FullName)</option>
-                            }
-                        </select>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-4 col-12">
-                    <button type="button" id="btnCargarReportes" style="margin-top: 25px;" class="btn btn-primary w-100" disabled>
-                        <i class="fe fe-search me-2"></i>Cargar Reportes
-                    </button>
-                </div>
+<!-- Sección de Grilla de Reportes (oculta inicialmente) -->
+<div id="reportesSection" style="display: none; padding: 15px;">
+    <div class="row mb-3">
+        <div class="col-lg-12">
+            <div class="form-grouphead d-flex justify-content-between align-items-center">
+                <h2>Reportes del Cliente</h2>
+                <button type="button" class="btn btn-success" id="btnNuevoReporte">
+                    <i class="fe fe-plus me-2"></i>Nuevo Reporte
+                </button>
             </div>
         </div>
+    </div>
 
-        <!-- Sección de Grilla de Reportes (oculta inicialmente) -->
-        <div id="reportesSection" style="display: none; padding: 15px;">
-            <div class="row mb-3">
-                <div class="col-lg-12">
-                    <div class="form-grouphead d-flex justify-content-between align-items-center">
-                        <h2>Reportes del Cliente</h2>
-                        <button type="button" class="btn btn-success" id="btnNuevoReporte">
-                            <i class="fe fe-plus me-2"></i>Nuevo Reporte
-                        </button>
-                    </div>
-                </div>
-            </div>
+    <!-- Filtros de Reportes -->
+    <div class="report-filters">
+        <div class="filter-group">
+            <label>Mes</label>
+            <select id="filtroMes" class="form-control">
+                <option value="">Todos</option>
+                <option value="1">Enero</option>
+                <option value="2">Febrero</option>
+                <option value="3">Marzo</option>
+                <option value="4">Abril</option>
+                <option value="5">Mayo</option>
+                <option value="6">Junio</option>
+                <option value="7">Julio</option>
+                <option value="8">Agosto</option>
+                <option value="9">Septiembre</option>
+                <option value="10">Octubre</option>
+                <option value="11">Noviembre</option>
+                <option value="12">Diciembre</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Año</label>
+            <select id="filtroAnio" class="form-control">
+                <option value="">Todos</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Tipo de Reporte</label>
+            <select id="filtroTipo" class="form-control">
+                <option value="">Todos</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <button type="button" id="btnFiltrar" class="btn btn-info w-100">
+                <i class="fe fe-filter me-2"></i>Filtrar
+            </button>
+        </div>
+    </div>
 
-            <!-- Filtros de Reportes -->
-            <div class="report-filters">
-                <div class="filter-group">
-                    <label>Mes</label>
-                    <select id="filtroMes" class="form-control">
-                        <option value="">Todos</option>
-                        <option value="1">Enero</option>
-                        <option value="2">Febrero</option>
-                        <option value="3">Marzo</option>
-                        <option value="4">Abril</option>
-                        <option value="5">Mayo</option>
-                        <option value="6">Junio</option>
-                        <option value="7">Julio</option>
-                        <option value="8">Agosto</option>
-                        <option value="9">Septiembre</option>
-                        <option value="10">Octubre</option>
-                        <option value="11">Noviembre</option>
-                        <option value="12">Diciembre</option>
-                    </select>
-                </div>
-                <div class="filter-group">
-                    <label>Año</label>
-                    <select id="filtroAnio" class="form-control">
-                        <option value="">Todos</option>
-                    </select>
-                </div>
-                <div class="filter-group">
-                    <label>Tipo de Reporte</label>
-                    <select id="filtroTipo" class="form-control">
-                        <option value="">Todos</option>
-                    </select>
-                </div>
-                <div class="filter-group">
-                    <button type="button" id="btnFiltrar" class="btn btn-info w-100">
-                        <i class="fe fe-filter me-2"></i>Filtrar
-                    </button>
-                </div>
-            </div>
-
-            <!-- Grilla de Reportes -->
-            <div class="report-grid">
-                <div class="table-responsive">
-                    <table id="reportesTable" class="table table-striped table-hover">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Tipo de Reporte</th>
-                                <th>Mes</th>
-                                <th>Año</th>
-                                <th>Fecha Creación</th>
-                                <th>Estado</th>
-                                <th>Archivos</th>
-                                <th>Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody id="reportesTableBody">
-                            <!-- Los datos se cargarán dinámicamente -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+    <!-- Grilla de Reportes -->
+    <div class="report-grid">
+        <div class="table-responsive">
+            <table id="reportesTable" class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tipo de Reporte</th>
+                        <th>Mes</th>
+                        <th>Año</th>
+                        <th>Fecha Creación</th>
+                        <th>Estado</th>
+                        <th>Archivos</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="reportesTableBody">
+                    <!-- Los datos se cargarán dinámicamente -->
+                </tbody>
+            </table>
         </div>
     </div>
 </div>

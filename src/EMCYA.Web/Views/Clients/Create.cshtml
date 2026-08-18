@@ -24,6 +24,12 @@
             }
 
             <div class="row">
+                <div class="col-lg-12">
+                    <div class="form-set">
+                        <label asp-for="Company">Razón Social</label>
+                        <input asp-for="Company" class="form-control" placeholder="Nombre de la empresa">
+                    </div>
+                </div>
                 <div class="col-lg-6">
                     <div class="form-set">
                         <label asp-for="FirstName">Nombre</label>
@@ -36,7 +42,13 @@
                         <input asp-for="LastName" class="form-control" placeholder="Apellido">
                     </div>
                 </div>
-                <div class="col-lg-12">
+                <div class="col-lg-6">
+                    <div class="form-set">
+                        <label asp-for="Phone">Teléfono</label>
+                        <input asp-for="Phone" class="form-control" placeholder="+54 11 1234-5678">
+                    </div>
+                </div>
+                <div class="col-lg-6">
                     <div class="form-set">
                         <label asp-for="Email">Email</label>
                         <input asp-for="Email" type="email" class="form-control" placeholder="email@ejemplo.com">
@@ -60,28 +72,10 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-6">
-                    <div class="form-set">
-                        <label asp-for="Phone">Teléfono</label>
-                        <input asp-for="Phone" class="form-control" placeholder="+54 11 1234-5678">
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="form-set">
-                        <label asp-for="Company">Empresa</label>
-                        <input asp-for="Company" class="form-control" placeholder="Nombre de la empresa">
-                    </div>
-                </div>
                 <div class="col-lg-12">
                     <div class="form-set">
                         <label asp-for="Address">Dirección</label>
                         <input asp-for="Address" class="form-control" placeholder="Calle 123, Piso 4">
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="form-set">
-                        <label asp-for="Arca">Arca</label>
-                        <input asp-for="Arca" class="form-control" placeholder="20-12345678-9">
                     </div>
                 </div>
                 <div class="col-lg-6">
@@ -98,6 +92,12 @@
                         <select asp-for="CityId" class="select form-control" id="city-select">
                             <option value="">-- Seleccionar localidad --</option>
                         </select>
+                    </div>
+                </div>
+                <div class="col-lg-12">
+                    <div class="form-set">
+                        <label asp-for="Arca">AFIP</label>
+                        <input asp-for="Arca" class="form-control" placeholder="20-12345678-9">
                     </div>
                 </div>
                 <div class="col-12">
@@ -132,21 +132,57 @@
 
 @section Scripts {
     <script>
-        document.getElementById('province-select').addEventListener('change', function () {
-            var provinceId = this.value;
-            var citySelect = document.getElementById('city-select');
-            citySelect.innerHTML = '<option value="">-- Seleccionar localidad --</option>';
-            if (!provinceId) return;
-            fetch('@Url.Action("GetCities", "Clients")?provinceId=' + provinceId)
-                .then(r => r.json())
-                .then(cities => {
-                    cities.forEach(c => {
-                        var opt = document.createElement('option');
-                        opt.value = c.id;
-                        opt.textContent = c.name;
-                        citySelect.appendChild(opt);
+        $(document).ready(function() {
+            // Función para cargar ciudades según provincia seleccionada
+            function loadCities(provinceId, selectedCityId) {
+                var $citySelect = $('#city-select');
+                
+                // Limpiar opciones (sin destruir Select2)
+                $citySelect.empty().append('<option value="">-- Seleccionar localidad --</option>');
+                
+                if (!provinceId) {
+                    // Actualizar Select2 con las opciones vacías
+                    $citySelect.trigger('change.select2');
+                    return;
+                }
+                
+                // Cargar ciudades vía AJAX
+                fetch('@Url.Action("GetCities", "Clients")?provinceId=' + provinceId)
+                    .then(r => r.json())
+                    .then(cities => {
+                        cities.forEach(c => {
+                            var opt = new Option(c.name, c.id, false, false);
+                            if (selectedCityId && c.id == selectedCityId) {
+                                opt.selected = true;
+                            }
+                            $citySelect.append(opt);
+                        });
+                        
+                        // Notificar a Select2 que las opciones cambiaron
+                        $citySelect.trigger('change.select2');
+                        
+                        // Si hay una ciudad seleccionada, actualizar el valor
+                        if (selectedCityId) {
+                            $citySelect.val(selectedCityId).trigger('change');
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Error cargando ciudades:', err);
                     });
-                });
+            }
+            
+            // Listener para cambio de provincia (usando Select2)
+            $('#province-select').on('change', function() {
+                var provinceId = $(this).val();
+                loadCities(provinceId, null);
+            });
+            
+            // Cargar ciudades al inicio si ya hay una provincia seleccionada (caso de error de validación)
+            var initialProvinceId = $('#province-select').val();
+            var initialCityId = '@Model.CityId';
+            if (initialProvinceId) {
+                loadCities(initialProvinceId, initialCityId || null);
+            }
         });
     </script>
 }
