@@ -1,6 +1,7 @@
 using EMCYA.Application.DTOs;
 using EMCYA.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EMCYA.Web.Controllers;
@@ -52,16 +53,10 @@ public class SalariosController : Controller
         if (!ModelState.IsValid)
             return BadRequest(ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
 
-        var (success, error) = await _reportService.CreateAsync(dto);
+        var (success, error, reportId) = await _reportService.CreateAsync(dto, Files);
         if (!success) return BadRequest(error);
         
-        // TODO: Procesar archivos cuando se implemente ReportFileService
-        // if (Files != null && Files.Count > 0)
-        // {
-        //     await ProcessFilesAsync(reportId, dto.ClientId, dto.Month, dto.Year, Files);
-        // }
-        
-        return Ok(new { message = "Reporte creado correctamente" });
+        return Ok(new { message = "Reporte creado correctamente", reportId });
     }
 
     // Endpoint para actualizar un reporte
@@ -72,14 +67,8 @@ public class SalariosController : Controller
         if (!ModelState.IsValid)
             return BadRequest(ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
 
-        var (success, error) = await _reportService.UpdateAsync(dto);
+        var (success, error) = await _reportService.UpdateAsync(dto, Files);
         if (!success) return BadRequest(error);
-        
-        // TODO: Procesar archivos cuando se implemente ReportFileService
-        // if (Files != null && Files.Count > 0)
-        // {
-        //     await ProcessFilesAsync(dto.Id, dto.ClientId, dto.Month, dto.Year, Files);
-        // }
         
         return Ok(new { message = "Reporte actualizado correctamente" });
     }
@@ -101,5 +90,93 @@ public class SalariosController : Controller
     {
         var tipos = await _reportService.GetReportTypesAsync();
         return Json(tipos);
+    }
+
+    // Endpoint para descargar un archivo
+    [HttpGet]
+    public async Task<IActionResult> DownloadFile(int fileId)
+    {
+        var fileService = HttpContext.RequestServices.GetRequiredService<IReportFileService>();
+        var physicalPath = await fileService.GetFilePhysicalPathAsync(fileId);
+        
+        if (physicalPath == null || !System.IO.File.Exists(physicalPath))
+            return NotFound("File not found");
+
+        // Obtener el registro de la BD para el nombre original
+        var reportFile = await _reportService.GetReportFileByIdAsync(fileId);
+        if (reportFile == null)
+            return NotFound("File record not found");
+
+        var fileName = reportFile.FileName;
+        var contentType = GetContentType(Path.GetExtension(physicalPath));
+
+        return PhysicalFile(physicalPath, contentType, fileName);
+    }
+
+    private static string GetContentType(string extension)
+    {
+        return extension.ToLower() switch
+        {
+            ".pdf" => "application/pdf",
+            ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".xls" => "application/vnd.ms-excel",
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".doc" => "application/msword",
+            ".txt" => "text/plain",
+            ".csv" => "text/csv",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            _ => "application/octet-stream"
+        };
+    }
+
+    // Endpoint para eliminar un archivo específico
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteFile(int fileId)
+    {
+        var fileService = HttpContext.RequestServices.GetRequiredService<IReportFileService>();
+        var (success, error) = await fileService.DeleteFileAsync(fileId);
+        
+        if (!success) return BadRequest(error);
+        
+        return Ok(new { message = "Archivo eliminado correctamente" });
+    }
+
+    // Endpoint de diagnóstico para verificar configuración de archivos
+    [HttpGet]
+    public IActionResult DiagnosticoArchivos()
+    {
+        var env = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
+        var uploadsPath = Path.Combine(env.WebRootPath, "uploads", "reports");
+        
+        var diagnostico = new
+        {
+            WebRootPath = env.WebRootPath,
+            WebRootPathExists = Directory.Exists(env.WebRootPath),
+            UploadsPath = uploadsPath,
+            UploadsPathExists = Directory.Exists(uploadsPath),
+            CanWrite = TestWritePermissions(uploadsPath)
+        };
+        
+        return Json(diagnostico);
+    }
+
+    private bool TestWritePermissions(string path)
+    {
+        try
+        {
+            if (!Directory.Exists(path))
+                Directory.CreateDirectory(path);
+            
+            var testFile = Path.Combine(path, $"test_{Guid.NewGuid()}.tmp");
+            System.IO.File.WriteAllText(testFile, "test");
+            System.IO.File.Delete(testFile);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

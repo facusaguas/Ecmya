@@ -2,6 +2,7 @@ using EMCYA.Application.DTOs;
 using EMCYA.Application.Interfaces;
 using EMCYA.Domain.Entities;
 using EMCYA.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace EMCYA.Application.Services;
@@ -9,10 +10,12 @@ namespace EMCYA.Application.Services;
 public class ReportService : IReportService
 {
     private readonly AppDbContext _db;
+    private readonly IReportFileService _fileService;
 
-    public ReportService(AppDbContext db)
+    public ReportService(AppDbContext db, IReportFileService fileService)
     {
         _db = db;
+        _fileService = fileService;
     }
 
     public async Task<List<ReportListDto>> GetReportsByClientAsync(int clientId, int? month, int? year, string? reportType)
@@ -90,7 +93,23 @@ public class ReportService : IReportService
         };
     }
 
-    public async Task<(bool success, string? error)> CreateAsync(ReportFormDto dto)
+    public async Task<ReportFileDto?> GetReportFileByIdAsync(int fileId)
+    {
+        var file = await _db.Set<ReportFile>().FindAsync(fileId);
+        if (file == null) return null;
+
+        return new ReportFileDto
+        {
+            Id = file.Id,
+            ReportId = file.ReportId,
+            FileName = file.FileName,
+            Extension = file.Extension,
+            FilePath = file.FilePath,
+            UploadedAt = file.UploadedAt
+        };
+    }
+
+    public async Task<(bool success, string? error, int? reportId)> CreateAsync(ReportFormDto dto, List<IFormFile>? files = null)
     {
         try
         {
@@ -108,15 +127,36 @@ public class ReportService : IReportService
             _db.Set<Report>().Add(report);
             await _db.SaveChangesAsync();
 
-            return (true, null);
+            // Process files if provided
+            if (files != null && files.Count > 0)
+            {
+                var (fileSuccess, fileError) = await _fileService.SaveFilesAsync(
+                    report.Id, 
+                    dto.ClientId, 
+                    dto.Year, 
+                    dto.Month,
+                    dto.ReportType,  // ← Agregado
+                    files
+                );
+
+                if (!fileSuccess)
+                {
+                    // Rollback: delete the report if file upload failed
+                    _db.Set<Report>().Remove(report);
+                    await _db.SaveChangesAsync();
+                    return (false, $"Report created but file upload failed: {fileError}", null);
+                }
+            }
+
+            return (true, null, report.Id);
         }
         catch (Exception ex)
         {
-            return (false, $"Error creating report: {ex.Message}");
+            return (false, $"Error creating report: {ex.Message}", null);
         }
     }
 
-    public async Task<(bool success, string? error)> UpdateAsync(ReportFormDto dto)
+    public async Task<(bool success, string? error)> UpdateAsync(ReportFormDto dto, List<IFormFile>? files = null)
     {
         try
         {
@@ -132,6 +172,22 @@ public class ReportService : IReportService
 
             await _db.SaveChangesAsync();
 
+            // Process new files if provided
+            if (files != null && files.Count > 0)
+            {
+                var (fileSuccess, fileError) = await _fileService.SaveFilesAsync(
+                    report.Id, 
+                    report.ClientId, 
+                    report.Year, 
+                    report.Month,
+                    report.ReportType,  // ← Agregado
+                    files
+                );
+
+                if (!fileSuccess)
+                    return (false, $"Report updated but file upload failed: {fileError}");
+            }
+
             return (true, null);
         }
         catch (Exception ex)
@@ -144,10 +200,20 @@ public class ReportService : IReportService
     {
         try
         {
-            var report = await _db.Set<Report>().FindAsync(id);
+            var report = await _db.Set<Report>()
+                .Include(r => r.Files)
+                .FirstOrDefaultAsync(r => r.Id == id);
+            
             if (report is null)
                 return (false, "Report not found");
 
+            // Delete physical files first
+            if (report.Files.Any())
+            {
+                await _fileService.DeleteFilesByReportIdAsync(id);
+            }
+
+            // Delete report (CASCADE will delete ReportFile records)
             _db.Set<Report>().Remove(report);
             await _db.SaveChangesAsync();
 
@@ -165,13 +231,8 @@ public class ReportService : IReportService
         // TODO: Move to database if dynamic configuration is required
         return await Task.FromResult(new List<ReportTypeDto>
         {
-            new() { Code = "MONTHLY", Name = "Monthly Report" },
-            new() { Code = "BONUS", Name = "Bonus" },
-            new() { Code = "OVERTIME", Name = "Overtime" },
-            new() { Code = "SETTLEMENT", Name = "Final Settlement" },
-            new() { Code = "VACATION", Name = "Vacation" },
-            new() { Code = "SICK_LEAVE", Name = "Sick Leave" },
-            new() { Code = "OTHER", Name = "Other" }
+            new() { Code = "MONTHLY", Name = "Reporte Mensual" },
+            new() { Code = "OTHER", Name = "Otros" }
         });
     }
 }

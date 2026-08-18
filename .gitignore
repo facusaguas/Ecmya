@@ -427,3 +427,8 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# User uploaded files (reports)
+# Keep directory structure but ignore uploaded files
+src/EMCYA.Web/wwwroot/uploads/reports/*
+!src/EMCYA.Web/wwwroot/uploads/reports/.gitkeep
