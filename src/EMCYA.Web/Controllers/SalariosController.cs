@@ -11,11 +11,16 @@ public class SalariosController : Controller
 {
     private readonly IClientService _clientService;
     private readonly IReportService _reportService;
+    private readonly IMonthlyReportValidationService _validationService;
 
-    public SalariosController(IClientService clientService, IReportService reportService)
+    public SalariosController(
+        IClientService clientService, 
+        IReportService reportService,
+        IMonthlyReportValidationService validationService)
     {
         _clientService = clientService;
         _reportService = reportService;
+        _validationService = validationService;
     }
 
     // Vista principal de reportes
@@ -107,6 +112,61 @@ public class SalariosController : Controller
         return Json(tipos);
     }
 
+    // Endpoint para validar reporte mensual (comparar Excel vs PDFs)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ValidateMonthlyReport(int reportId)
+    {
+        try
+        {
+            var validation = await _validationService.ValidateMonthlyReportAsync(reportId);
+            return Ok(validation);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = $"Error al validar el reporte: {ex.Message}" });
+        }
+    }
+
+    // Endpoint para obtener preview del email de validación
+    [HttpGet]
+    public async Task<IActionResult> GetEmailPreview(int reportId)
+    {
+        try
+        {
+            var emailService = HttpContext.RequestServices.GetRequiredService<IEmailService>();
+            var htmlContent = await emailService.GenerateReportEmailPreviewAsync(reportId);
+            return Content(htmlContent, "text/html");
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = $"Error al generar preview del email: {ex.Message}" });
+        }
+    }
+
+    // Endpoint para enviar email de validación al cliente
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendValidationEmail(int reportId)
+    {
+        try
+        {
+            var emailService = HttpContext.RequestServices.GetRequiredService<IEmailService>();
+            var (success, errorMessage) = await emailService.SendReportValidationEmailAsync(reportId);
+            
+            if (!success)
+            {
+                return BadRequest(new { message = errorMessage ?? "Error al enviar el email" });
+            }
+            
+            return Ok(new { message = "Email enviado exitosamente al cliente" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = $"Error al enviar el email: {ex.Message}" });
+        }
+    }
+
     // Endpoint para descargar un archivo
     [HttpGet]
     public async Task<IActionResult> DownloadFile(int fileId)
@@ -128,6 +188,20 @@ public class SalariosController : Controller
         return PhysicalFile(physicalPath, contentType, fileName);
     }
 
+    // Endpoint para eliminar un archivo individual
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteFile(int fileId)
+    {
+        var fileService = HttpContext.RequestServices.GetRequiredService<IReportFileService>();
+        var (success, error) = await fileService.DeleteFileAsync(fileId);
+        
+        if (!success)
+            return BadRequest(new { message = error ?? "Error al eliminar el archivo" });
+        
+        return Ok(new { message = "Archivo eliminado exitosamente" });
+    }
+
     private static string GetContentType(string extension)
     {
         return extension.ToLower() switch
@@ -143,19 +217,6 @@ public class SalariosController : Controller
             ".png" => "image/png",
             _ => "application/octet-stream"
         };
-    }
-
-    // Endpoint para eliminar un archivo específico
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteFile(int fileId)
-    {
-        var fileService = HttpContext.RequestServices.GetRequiredService<IReportFileService>();
-        var (success, error) = await fileService.DeleteFileAsync(fileId);
-        
-        if (!success) return BadRequest(error);
-        
-        return Ok(new { message = "Archivo eliminado correctamente" });
     }
 
     // Endpoint de diagnóstico para verificar configuración de archivos

@@ -4,6 +4,7 @@ using EMCYA.Domain.Entities;
 using EMCYA.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace EMCYA.Application.Services;
 
@@ -11,11 +12,19 @@ public class ReportService : IReportService
 {
     private readonly AppDbContext _db;
     private readonly IReportFileService _fileService;
+    private readonly IExcelProcessingService _excelService;
+    private readonly ILogger<ReportService> _logger;
 
-    public ReportService(AppDbContext db, IReportFileService fileService)
+    public ReportService(
+        AppDbContext db, 
+        IReportFileService fileService,
+        IExcelProcessingService excelService,
+        ILogger<ReportService> logger)
     {
         _db = db;
         _fileService = fileService;
+        _excelService = excelService;
+        _logger = logger;
     }
 
     public async Task<List<ReportListDto>> GetReportsByClientAsync(int clientId, int? month, int? year, string? reportType)
@@ -81,6 +90,11 @@ public class ReportService : IReportService
             UpdatedAt = report.UpdatedAt,
             Status = report.Status,
             CreatedBy = report.CreatedBy,
+            F931Value = report.F931Value,
+            SPValue = report.SPValue,
+            SOIPAValue = report.SOIPAValue,
+            UTHGRAValue = report.UTHGRAValue,
+            AutonomosValue = report.AutonomosValue,
             Files = report.Files.Select(f => new ReportFileDto
             {
                 Id = f.Id,
@@ -162,7 +176,7 @@ public class ReportService : IReportService
                     dto.ClientId, 
                     dto.Year, 
                     dto.Month,
-                    dto.ReportType,  // ← Agregado
+                    dto.ReportType,
                     files
                 );
 
@@ -173,12 +187,19 @@ public class ReportService : IReportService
                     await _db.SaveChangesAsync();
                     return (false, $"Reporte creado pero ocurrió un error al subir los archivos: {fileError}", null);
                 }
+
+                // Process Excel if this is a MONTHLY report
+                if (dto.ReportType.Equals("MONTHLY", StringComparison.OrdinalIgnoreCase))
+                {
+                    await ProcessMonthlyReportExcelAsync(report);
+                }
             }
 
             return (true, null, report.Id);
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Error creating report");
             return (false, $"Error al crear el reporte: {ex.Message}", null);
         }
     }
@@ -218,18 +239,25 @@ public class ReportService : IReportService
                     report.ClientId, 
                     report.Year, 
                     report.Month,
-                    report.ReportType,  // ← Agregado
+                    report.ReportType,
                     files
                 );
 
                 if (!fileSuccess)
                     return (false, $"Reporte actualizado pero ocurrió un error al subir los archivos: {fileError}");
+
+                // Process Excel if this is a MONTHLY report and new files were added
+                if (dto.ReportType.Equals("MONTHLY", StringComparison.OrdinalIgnoreCase))
+                {
+                    await ProcessMonthlyReportExcelAsync(report);
+                }
             }
 
             return (true, null);
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Error updating report");
             return (false, $"Error al actualizar el reporte: {ex.Message}");
         }
     }
@@ -292,5 +320,77 @@ public class ReportService : IReportService
             12 => "Diciembre",
             _ => month.ToString()
         };
+    }
+
+    /// <summary>
+    /// Processes the "Proyeccion" Excel file for a monthly report and extracts data
+    /// </summary>
+    private async Task ProcessMonthlyReportExcelAsync(Report report)
+    {
+        try
+        {
+            _logger.LogInformation("Processing monthly report Excel for report ID {ReportId}", report.Id);
+
+            // Reload report with files
+            var reportWithFiles = await _db.Set<Report>()
+                .Include(r => r.Files)
+                .FirstOrDefaultAsync(r => r.Id == report.Id);
+
+            if (reportWithFiles == null) return;
+
+            // Find the "Proyeccion" Excel file
+            var proyeccionFile = reportWithFiles.Files.FirstOrDefault(f =>
+                f.FileName.StartsWith("Proyeccion", StringComparison.OrdinalIgnoreCase) &&
+                (f.Extension.Equals(".xlsx", StringComparison.OrdinalIgnoreCase) ||
+                 f.Extension.Equals(".xls", StringComparison.OrdinalIgnoreCase)));
+
+            if (proyeccionFile == null)
+            {
+                _logger.LogWarning("No 'Proyeccion' Excel file found for report ID {ReportId}", report.Id);
+                return;
+            }
+
+            _logger.LogInformation("Found Proyeccion file: {FileName}", proyeccionFile.FileName);
+
+            // Get physical path
+            var physicalPath = await _fileService.GetFilePhysicalPathAsync(proyeccionFile.Id);
+            if (string.IsNullOrEmpty(physicalPath) || !File.Exists(physicalPath))
+            {
+                _logger.LogWarning("Physical file not found for Proyeccion file: {Path}", physicalPath);
+                return;
+            }
+
+            // Extract data from Excel
+            var extractedData = await _excelService.ExtractMonthlyReportDataAsync(
+                physicalPath,
+                reportWithFiles.Month,
+                reportWithFiles.Year);
+
+            if (extractedData == null || !extractedData.HasData)
+            {
+                _logger.LogWarning("No data extracted from Excel for report ID {ReportId}", report.Id);
+                return;
+            }
+
+            // Update report with extracted values
+            reportWithFiles.F931Value = extractedData.F931Value;
+            reportWithFiles.SPValue = extractedData.SPValue;
+            reportWithFiles.SOIPAValue = extractedData.SOIPAValue;
+            reportWithFiles.UTHGRAValue = extractedData.UTHGRAValue;
+            reportWithFiles.AutonomosValue = extractedData.AutonomosValue;
+            reportWithFiles.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+
+            _logger.LogInformation(
+                "Successfully updated report {ReportId} with Excel data - F931: {F931}, SP: {SP}, SOIPA: {SOIPA}, UTHGRA: {UTHGRA}, Autonomos: {Autonomos}",
+                report.Id, extractedData.F931Value, extractedData.SPValue, extractedData.SOIPAValue,
+                extractedData.UTHGRAValue, extractedData.AutonomosValue);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error processing monthly report Excel for report ID {ReportId}", report.Id);
+            // Don't throw - we don't want Excel processing errors to fail the entire report creation
+        }
     }
 }

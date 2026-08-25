@@ -27,6 +27,14 @@ public class ReportDetailDto
     public DateTime? UpdatedAt { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? CreatedBy { get; set; }
+    
+    // Monthly report specific fields - Excel extracted values
+    public decimal? F931Value { get; set; }
+    public decimal? SPValue { get; set; }
+    public decimal? SOIPAValue { get; set; }
+    public decimal? UTHGRAValue { get; set; }
+    public decimal? AutonomosValue { get; set; }
+    
     public List<ReportFileDto> Files { get; set; } = new();
 }
 
@@ -68,5 +76,57 @@ public class ReportTypeDto
 {
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Data extracted from "Proyeccion" Excel file for Monthly reports
+/// </summary>
+public class MonthlyReportExcelDataDto
+{
+    public decimal? F931Value { get; set; }
+    public decimal? SPValue { get; set; }
+    public decimal? SOIPAValue { get; set; }
+    public decimal? UTHGRAValue { get; set; }
+    public decimal? AutonomosValue { get; set; }
+    
+    public bool HasData => F931Value.HasValue || SPValue.HasValue || SOIPAValue.HasValue || 
+                          UTHGRAValue.HasValue || AutonomosValue.HasValue;
+}
+
+/// <summary>
+/// Data extracted from PDF files for Monthly reports
+/// </summary>
+public class MonthlyReportPdfDataDto
+{
+    public decimal? F931Total { get; set; }
+    public decimal? SPTotal { get; set; }
+    public decimal? SOIPATotal { get; set; }
+    public decimal? UTHGRATotal { get; set; }
+    public decimal? AutonomosTotal { get; set; }
+}
+
+/// <summary>
+/// Comparison result between Excel and PDF values
+/// </summary>
+public class MonthlyReportComparisonDto
+{
+    public string DocumentName { get; set; } = string.Empty;
+    public decimal? ExcelValue { get; set; }
+    public decimal? PdfValue { get; set; }
+    public bool IsMatch { get; set; }
+    public decimal? Difference { get; set; }
+    public string Status { get; set; } = string.Empty; // "Match", "Mismatch", "Missing"
+}
+
+/// <summary>
+/// Complete validation result for a Monthly report
+/// </summary>
+public class MonthlyReportValidationDto
+{
+    public int ReportId { get; set; }
+    public List<MonthlyReportComparisonDto> Comparisons { get; set; } = new();
+    public bool AllMatch { get; set; }
+    public int MatchCount { get; set; }
+    public int TotalCount { get; set; }
 }
 

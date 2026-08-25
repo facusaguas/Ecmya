@@ -10,8 +10,15 @@ public class Report
     public int Year { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
-    public string Status { get; set; } = "Pending";
+    public string Status { get; set; } = "Nuevo";
     public string? CreatedBy { get; set; }
+    
+    // Monthly report specific fields - Excel extracted values
+    public decimal? F931Value { get; set; }
+    public decimal? SPValue { get; set; }
+    public decimal? SOIPAValue { get; set; }
+    public decimal? UTHGRAValue { get; set; }
+    public decimal? AutonomosValue { get; set; }
     
     // Relationship with files
     public ICollection<ReportFile> Files { get; set; } = new List<ReportFile>();

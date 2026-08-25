@@ -48,6 +48,27 @@ public class ReportConfiguration : IEntityTypeConfiguration<Report>
             .HasColumnName("created_by")
             .HasMaxLength(100);
         
+        // Monthly report Excel extracted values
+        builder.Property(r => r.F931Value)
+            .HasColumnName("f931_value")
+            .HasColumnType("numeric(15,2)");
+        
+        builder.Property(r => r.SPValue)
+            .HasColumnName("sp_value")
+            .HasColumnType("numeric(15,2)");
+        
+        builder.Property(r => r.SOIPAValue)
+            .HasColumnName("soipa_value")
+            .HasColumnType("numeric(15,2)");
+        
+        builder.Property(r => r.UTHGRAValue)
+            .HasColumnName("uthgra_value")
+            .HasColumnType("numeric(15,2)");
+        
+        builder.Property(r => r.AutonomosValue)
+            .HasColumnName("autonomos_value")
+            .HasColumnType("numeric(15,2)");
+        
         builder.HasOne(r => r.Client)
             .WithMany()
             .HasForeignKey(r => r.ClientId)

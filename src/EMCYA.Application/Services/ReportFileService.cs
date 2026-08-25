@@ -60,6 +60,34 @@ public class ReportFileService : IReportFileService
 
         try
         {
+            // Validar nombres duplicados en los archivos a subir
+            var duplicatesInUpload = files
+                .GroupBy(f => f.FileName, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key)
+                .ToList();
+
+            if (duplicatesInUpload.Any())
+            {
+                return (false, $"Archivos duplicados detectados: {string.Join(", ", duplicatesInUpload)}. Por favor, elimine los duplicados.");
+            }
+
+            // Validar nombres duplicados con archivos ya existentes en el reporte
+            var existingFileNames = await _db.Set<ReportFile>()
+                .Where(rf => rf.ReportId == reportId)
+                .Select(rf => rf.FileName)
+                .ToListAsync();
+
+            var duplicatesWithExisting = files
+                .Where(f => existingFileNames.Contains(f.FileName, StringComparer.OrdinalIgnoreCase))
+                .Select(f => f.FileName)
+                .ToList();
+
+            if (duplicatesWithExisting.Any())
+            {
+                return (false, $"Los siguientes archivos ya existen en el reporte: {string.Join(", ", duplicatesWithExisting)}. Por favor, elimine primero los archivos existentes o use un nombre diferente.");
+            }
+
             var savedFiles = new List<ReportFile>();
 
             // Verify webRootPath exists

@@ -14,6 +14,10 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IClientService, ClientService>();
         services.AddScoped<IArcaAccessService, ArcaAccessService>();
         services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IExcelProcessingService, ExcelProcessingService>();
+        services.AddScoped<IPdfProcessingService, PdfProcessingService>();
+        services.AddScoped<IMonthlyReportValidationService, MonthlyReportValidationService>();
+        services.AddScoped<IEmailService, EmailService>();
         
         // Register ReportFileService with WebRootPath and Configuration
         services.AddScoped<IReportFileService>(provider => 

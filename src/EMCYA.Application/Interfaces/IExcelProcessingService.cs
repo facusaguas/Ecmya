@@ -1,0 +1,27 @@
+using EMCYA.Application.DTOs;
+
+namespace EMCYA.Application.Interfaces;
+
+/// <summary>
+/// Service for processing Excel files and extracting data
+/// </summary>
+public interface IExcelProcessingService
+{
+    /// <summary>
+    /// Extracts monthly report data from a "Proyeccion" Excel file
+    /// Reads the "Informe" sheet and extracts values for F931, SP, SOIPA, UTHGRA, and AUTONOMOS
+    /// </summary>
+    /// <param name="filePath">Physical path to the Excel file</param>
+    /// <param name="month">Month of the report (1-12)</param>
+    /// <param name="year">Year of the report</param>
+    /// <returns>Extracted data or null if extraction fails</returns>
+    Task<MonthlyReportExcelDataDto?> ExtractMonthlyReportDataAsync(string filePath, int month, int year);
+
+    /// <summary>
+    /// Extracts TOTAL value from SOIPA Excel file
+    /// Searches for cells containing "TOTAL" and extracts the adjacent numeric value
+    /// </summary>
+    /// <param name="filePath">Physical path to the SOIPA Excel file</param>
+    /// <returns>Total value or null if extraction fails</returns>
+    Task<decimal?> ExtractSOIPATotalAsync(string filePath);
+}
