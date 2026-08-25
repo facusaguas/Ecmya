@@ -25,6 +25,46 @@
     </div>
 </div>
 
+<!-- Filtro por Empresa -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Index" method="get" class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="company" class="form-label">Filtrar por Empresa</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="company" 
+                               name="company" 
+                               placeholder="Ingrese nombre de empresa" 
+                               value="@ViewBag.CompanyFilter">
+                    </div>
+                    <div class="col-md-auto">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-filter me-1"></i>Filtrar
+                        </button>
+                        @if (!string.IsNullOrWhiteSpace(ViewBag.CompanyFilter))
+                        {
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="fa fa-times me-1"></i>Limpiar
+                            </a>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(ViewBag.CompanyFilter))
+                    {
+                        <div class="col-12">
+                            <small class="text-muted">
+                                Filtrando por: <strong>@ViewBag.CompanyFilter</strong>
+                            </small>
+                        </div>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="row">
     <div class="col-12">
         <div class="table-resposnive">
@@ -32,9 +72,10 @@
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>Nombre</th>
                         <th>Empresa</th>
-                        <th>Localidad</th>
+                        <th>Cuit</th>
+                        <th>Arca Acceso</th>
+                        <th>Contraseña Arca</th>
                         <th>Último acceso</th>
                         <th>Creado</th>
                         <th>Estado</th>
@@ -46,21 +87,24 @@
                     {
                         <tr>
                             <td>@client.Id</td>
-                            <td class="table-namesplit">
-                                <a href="javascript:void(0);" class="table-name">
-                                    <span>@client.FullName</span>
-                                    <p>@client.Email</p>
-                                </a>
-                            </td>
                             <td>@(client.Company ?? "—")</td>
                             <td>
-                                @if (client.City != null)
+                                @if (client.Arca != null)
                                 {
-                                    @client.City
-                                    if (client.Province != null)
-                                    {
-                                        <small class="text-muted">, @client.Province</small>
-                                    }
+                                    @client.Arca
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
+                            <td>@(client.ArcaCuit ?? "—")</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(client.ArcaPassword))
+                                {
+                                    <span class="arca-password" title="Click para copiar" onclick="copyPassword('@Html.Raw(client.ArcaPassword.Replace("'", "\\'"))')" style="cursor:pointer; user-select:none;">
+                                        <i class="fe fe-copy me-1"></i>••••••••
+                                    </span>
                                 }
                                 else
                                 {
@@ -133,5 +177,22 @@
             document.getElementById('delete-id').value = btn.getAttribute('data-id');
             document.getElementById('delete-name').textContent = btn.getAttribute('data-name');
         });
+
+        function copyPassword(password) {
+            navigator.clipboard.writeText(password).then(function() {
+                // Feedback visual temporal
+                var toast = document.createElement('div');
+                toast.className = 'alert alert-success position-fixed top-0 start-50 translate-middle-x mt-3';
+                toast.style.zIndex = '9999';
+                toast.textContent = 'Contraseña copiada al portapapeles';
+                document.body.appendChild(toast);
+                
+                setTimeout(function() {
+                    toast.remove();
+                }, 2000);
+            }).catch(function(err) {
+                alert('Error al copiar: ' + err);
+            });
+        }
     </script>
 }

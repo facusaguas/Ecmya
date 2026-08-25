@@ -34,23 +34,23 @@ public class ReportFormDto
 {
     public int Id { get; set; }
 
-    [Required(ErrorMessage = "Client is required")]
+    [Required(ErrorMessage = "Debe seleccionar un cliente")]
     public int ClientId { get; set; }
 
-    [Required(ErrorMessage = "Report type is required")]
-    [StringLength(50, ErrorMessage = "Report type cannot exceed 50 characters")]
+    [Required(ErrorMessage = "Debe seleccionar el tipo de reporte")]
+    [StringLength(50, ErrorMessage = "El tipo de reporte no puede exceder los 50 caracteres")]
     public string ReportType { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Month is required")]
-    [Range(1, 12, ErrorMessage = "Month must be between 1 and 12")]
+    [Required(ErrorMessage = "Debe seleccionar el mes del reporte")]
+    [Range(1, 12, ErrorMessage = "El mes debe estar entre 1 y 12")]
     public int Month { get; set; }
 
-    [Required(ErrorMessage = "Year is required")]
-    [Range(2000, 2100, ErrorMessage = "Year must be between 2000 and 2100")]
+    [Required(ErrorMessage = "Debe ingresar el año del reporte")]
+    [Range(2000, 2100, ErrorMessage = "El año debe estar entre 2000 y 2100")]
     public int Year { get; set; }
 
-    [Required(ErrorMessage = "Status is required")]
-    [StringLength(20, ErrorMessage = "Status cannot exceed 20 characters")]
+    [Required(ErrorMessage = "Debe seleccionar el estado del reporte")]
+    [StringLength(20, ErrorMessage = "El estado no puede exceder los 20 caracteres")]
     public string Status { get; set; } = "Pending";
 }
 

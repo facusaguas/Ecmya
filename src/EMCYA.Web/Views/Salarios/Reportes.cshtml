@@ -355,6 +355,44 @@
 
         $(document).ready(function() {
             debugger
+            // Inicializar Notyf
+            const notyf = new Notyf({
+                duration: 4000,
+                position: {
+                    x: 'right',
+                    y: 'top',
+                },
+                types: [
+                    {
+                        type: 'success',
+                        background: '#28a745',
+                        icon: {
+                            className: 'fe fe-check-circle',
+                            tagName: 'i',
+                            color: 'white'
+                        }
+                    },
+                    {
+                        type: 'error',
+                        background: '#dc3545',
+                        icon: {
+                            className: 'fe fe-x-circle',
+                            tagName: 'i',
+                            color: 'white'
+                        }
+                    },
+                    {
+                        type: 'warning',
+                        background: '#ffc107',
+                        icon: {
+                            className: 'fe fe-alert-triangle',
+                            tagName: 'i',
+                            color: 'white'
+                        }
+                    }
+                ]
+            });
+
             let clienteSeleccionado = null;
             let dataTable = null;
             let myDropzone = null;
@@ -509,7 +547,7 @@
                         renderizarTabla(data);
                     },
                     error: function() {
-                        alert('Error al cargar los reportes');
+                        notyf.error('Error al cargar los reportes');
                     }
                 });
             }
@@ -705,12 +743,26 @@
                         id: id,
                         __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
                     },
-                    success: function() {
-                        alert('Reporte eliminado correctamente');
+                    success: function(response) {
+                        const mensaje = response.message || 'Reporte eliminado correctamente';
+                        notyf.success(mensaje);
                         cargarReportes();
                     },
-                    error: function() {
-                        alert('Error al eliminar el reporte');
+                    error: function(xhr) {
+                        let mensaje = 'Error al eliminar el reporte';
+                        
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            mensaje = xhr.responseJSON.message;
+                        } else if (xhr.responseText) {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                mensaje = response.message || xhr.responseText;
+                            } catch (e) {
+                                mensaje = xhr.responseText;
+                            }
+                        }
+                        
+                        notyf.error(mensaje);
                     }
                 });
             };
@@ -753,13 +805,27 @@
                     headers: {
                         'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
                     },
-                    success: function() {
-                        alert('Reporte guardado correctamente');
+                    success: function(response) {
+                        const mensaje = response.message || 'Reporte guardado correctamente';
+                        notyf.success(mensaje);
                         $('#reporteModal').modal('hide');
                         cargarReportes();
                     },
                     error: function(xhr) {
-                        alert('Error al guardar el reporte: ' + (xhr.responseText || 'Error desconocido'));
+                        let mensaje = 'Error al guardar el reporte';
+                        
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            mensaje = xhr.responseJSON.message;
+                        } else if (xhr.responseText) {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                mensaje = response.message || xhr.responseText;
+                            } catch (e) {
+                                mensaje = xhr.responseText;
+                            }
+                        }
+                        
+                        notyf.error(mensaje);
                     }
                 });
             }

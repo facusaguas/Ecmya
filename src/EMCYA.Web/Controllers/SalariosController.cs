@@ -51,12 +51,19 @@ public class SalariosController : Controller
     public async Task<IActionResult> CreateReporte([FromForm] ReportFormDto dto, List<IFormFile>? Files)
     {
         if (!ModelState.IsValid)
-            return BadRequest(ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+        {
+            var errors = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .ToList();
+            return BadRequest(new { message = string.Join(". ", errors) });
+        }
 
         var (success, error, reportId) = await _reportService.CreateAsync(dto, Files);
-        if (!success) return BadRequest(error);
+        if (!success) 
+            return BadRequest(new { message = error });
         
-        return Ok(new { message = "Reporte creado correctamente", reportId });
+        return Ok(new { message = "Reporte creado exitosamente", reportId });
     }
 
     // Endpoint para actualizar un reporte
@@ -65,12 +72,19 @@ public class SalariosController : Controller
     public async Task<IActionResult> UpdateReporte([FromForm] ReportFormDto dto, List<IFormFile>? Files)
     {
         if (!ModelState.IsValid)
-            return BadRequest(ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+        {
+            var errors = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .ToList();
+            return BadRequest(new { message = string.Join(". ", errors) });
+        }
 
         var (success, error) = await _reportService.UpdateAsync(dto, Files);
-        if (!success) return BadRequest(error);
+        if (!success) 
+            return BadRequest(new { message = error });
         
-        return Ok(new { message = "Reporte actualizado correctamente" });
+        return Ok(new { message = "Reporte actualizado exitosamente" });
     }
 
     // Endpoint para eliminar un reporte
@@ -79,9 +93,10 @@ public class SalariosController : Controller
     public async Task<IActionResult> DeleteReporte(int id)
     {
         var (success, error) = await _reportService.DeleteAsync(id);
-        if (!success) return BadRequest(error);
+        if (!success) 
+            return BadRequest(new { message = error ?? "Error al eliminar el reporte" });
         
-        return Ok();
+        return Ok(new { message = "Reporte eliminado exitosamente" });
     }
 
     // Endpoint para obtener tipos de reporte

@@ -109,10 +109,37 @@ public class ReportService : IReportService
         };
     }
 
+    public async Task<bool> CheckDuplicateAsync(int clientId, string reportType, int month, int year, int? excludeReportId = null)
+    {
+        var query = _db.Set<Report>()
+            .Where(r => r.ClientId == clientId 
+                     && r.ReportType == reportType 
+                     && r.Month == month 
+                     && r.Year == year);
+
+        // Excluir el reporte actual si estamos actualizando
+        if (excludeReportId.HasValue)
+            query = query.Where(r => r.Id != excludeReportId.Value);
+
+        return await query.AnyAsync();
+    }
+
     public async Task<(bool success, string? error, int? reportId)> CreateAsync(ReportFormDto dto, List<IFormFile>? files = null)
     {
         try
         {
+            // Validar que no exista un reporte duplicado
+            var isDuplicate = await CheckDuplicateAsync(dto.ClientId, dto.ReportType, dto.Month, dto.Year);
+            if (isDuplicate)
+            {
+                // Obtener el nombre del cliente para el mensaje
+                var client = await _db.Set<Client>().FindAsync(dto.ClientId);
+                var clientName = client?.Company ?? $"{client?.FirstName} {client?.LastName}";
+                var monthName = GetMonthName(dto.Month);
+                
+                return (false, $"Ya existe un reporte de tipo '{dto.ReportType}' para el cliente '{clientName}' del mes {monthName} {dto.Year}", null);
+            }
+
             var report = new Report
             {
                 ClientId = dto.ClientId,
@@ -144,7 +171,7 @@ public class ReportService : IReportService
                     // Rollback: delete the report if file upload failed
                     _db.Set<Report>().Remove(report);
                     await _db.SaveChangesAsync();
-                    return (false, $"Report created but file upload failed: {fileError}", null);
+                    return (false, $"Reporte creado pero ocurrió un error al subir los archivos: {fileError}", null);
                 }
             }
 
@@ -152,7 +179,7 @@ public class ReportService : IReportService
         }
         catch (Exception ex)
         {
-            return (false, $"Error creating report: {ex.Message}", null);
+            return (false, $"Error al crear el reporte: {ex.Message}", null);
         }
     }
 
@@ -162,7 +189,18 @@ public class ReportService : IReportService
         {
             var report = await _db.Set<Report>().FindAsync(dto.Id);
             if (report is null)
-                return (false, "Report not found");
+                return (false, "El reporte no fue encontrado en el sistema");
+
+            // Validar que no exista un reporte duplicado (excluyendo el actual)
+            var isDuplicate = await CheckDuplicateAsync(dto.ClientId, dto.ReportType, dto.Month, dto.Year, dto.Id);
+            if (isDuplicate)
+            {
+                var client = await _db.Set<Client>().FindAsync(dto.ClientId);
+                var clientName = client?.Company ?? $"{client?.FirstName} {client?.LastName}";
+                var monthName = GetMonthName(dto.Month);
+                
+                return (false, $"Ya existe un reporte de tipo '{dto.ReportType}' para el cliente '{clientName}' del mes {monthName} {dto.Year}");
+            }
 
             report.ReportType = dto.ReportType;
             report.Month = dto.Month;
@@ -185,14 +223,14 @@ public class ReportService : IReportService
                 );
 
                 if (!fileSuccess)
-                    return (false, $"Report updated but file upload failed: {fileError}");
+                    return (false, $"Reporte actualizado pero ocurrió un error al subir los archivos: {fileError}");
             }
 
             return (true, null);
         }
         catch (Exception ex)
         {
-            return (false, $"Error updating report: {ex.Message}");
+            return (false, $"Error al actualizar el reporte: {ex.Message}");
         }
     }
 
@@ -205,7 +243,7 @@ public class ReportService : IReportService
                 .FirstOrDefaultAsync(r => r.Id == id);
             
             if (report is null)
-                return (false, "Report not found");
+                return (false, "El reporte no fue encontrado en el sistema");
 
             // Delete physical files first
             if (report.Files.Any())
@@ -221,7 +259,7 @@ public class ReportService : IReportService
         }
         catch (Exception ex)
         {
-            return (false, $"Error deleting report: {ex.Message}");
+            return (false, $"Error al eliminar el reporte: {ex.Message}");
         }
     }
 
@@ -234,5 +272,25 @@ public class ReportService : IReportService
             new() { Code = "MONTHLY", Name = "Reporte Mensual" },
             new() { Code = "OTHER", Name = "Otros" }
         });
+    }
+
+    private static string GetMonthName(int month)
+    {
+        return month switch
+        {
+            1 => "Enero",
+            2 => "Febrero",
+            3 => "Marzo",
+            4 => "Abril",
+            5 => "Mayo",
+            6 => "Junio",
+            7 => "Julio",
+            8 => "Agosto",
+            9 => "Septiembre",
+            10 => "Octubre",
+            11 => "Noviembre",
+            12 => "Diciembre",
+            _ => month.ToString()
+        };
     }
 }

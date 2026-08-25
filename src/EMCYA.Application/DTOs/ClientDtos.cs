@@ -13,6 +13,9 @@ public class ClientListItemDto
     public bool IsActive { get; set; }
     public DateTime? LastLoginAt { get; set; }
     public DateTime CreatedAt { get; set; }
+    public string? Arca { get; set; }
+    public string? ArcaCuit { get; set; }
+    public string? ArcaPassword { get; set; }
 }
 
 public class ClientFormDto

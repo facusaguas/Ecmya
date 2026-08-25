@@ -18,23 +18,66 @@ public class ClientService : IClientService
         _encryption = encryption;
     }
 
-    public async Task<List<ClientListItemDto>> GetAllAsync() =>
-        await _db.Clients
+    public async Task<List<ClientListItemDto>> GetAllAsync(string? companyFilter = null)
+    {
+        var query = _db.Clients
             .Include(c => c.City).ThenInclude(ci => ci!.Province)
+            .Include(c => c.ArcaAccesses)
+            .AsQueryable();
+
+        // Si hay filtro, aplicar búsqueda amplia primero en BD
+        string? normalizedFilter = null;
+        if (!string.IsNullOrWhiteSpace(companyFilter))
+        {
+            normalizedFilter = RemoveAccents(companyFilter.ToLower());
+            // Usamos ILIKE para búsqueda case-insensitive en PostgreSQL
+            query = query.Where(c => c.Company != null && 
+                EF.Functions.ILike(c.Company, $"%{companyFilter}%"));
+        }
+
+        var clients = await query
             .OrderBy(c => c.FirstName)
-            .Select(c => new ClientListItemDto
+            .Select(c => new
             {
-                Id          = c.Id,
-                FullName    = $"{c.FirstName} {c.LastName}",
-                Email       = c.Email,
-                Company     = c.Company,
-                City        = c.City != null ? c.City.Name : null,
-                Province    = c.City != null ? c.City.Province.Name : null,
-                IsActive    = c.IsActive,
-                LastLoginAt = c.LastLoginAt,
-                CreatedAt   = c.CreatedAt
+                c.Id,
+                FullName = $"{c.FirstName} {c.LastName}",
+                c.Arca,
+                c.Email,
+                c.Company,
+                City = c.City != null ? c.City.Name : null,
+                Province = c.City != null ? c.City.Province.Name : null,
+                c.IsActive,
+                c.LastLoginAt,
+                c.CreatedAt,
+                FirstArcaAccess = c.ArcaAccesses.OrderBy(a => a.Id).FirstOrDefault()
             })
             .ToListAsync();
+
+        // Filtrar en memoria si necesitamos ignorar acentos
+        if (normalizedFilter != null)
+        {
+            clients = clients.Where(c => 
+                c.Company != null && 
+                RemoveAccents(c.Company.ToLower()).Contains(normalizedFilter)
+            ).ToList();
+        }
+
+        return clients.Select(c => new ClientListItemDto
+        {
+            Id = c.Id,
+            FullName = c.FullName,
+            Email = c.Email,
+            Company = c.Company,
+            Arca = c.Arca,
+            City = c.City,
+            Province = c.Province,
+            IsActive = c.IsActive,
+            LastLoginAt = c.LastLoginAt,
+            CreatedAt = c.CreatedAt,
+            ArcaCuit = c.FirstArcaAccess?.Cuit,
+            ArcaPassword = c.FirstArcaAccess != null ? _encryption.Decrypt(c.FirstArcaAccess.PasswordHash) : null
+        }).ToList();
+    }
 
     public async Task<ClientFormDto?> GetByIdAsync(int id)
     {
@@ -152,4 +195,24 @@ public class ClientService : IClientService
             .OrderBy(c => c.Name)
             .Select(c => new CityOptionDto { Id = c.Id, Name = c.Name })
             .ToListAsync();
+
+    private static string RemoveAccents(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return text;
+
+        var normalizedString = text.Normalize(System.Text.NormalizationForm.FormD);
+        var stringBuilder = new System.Text.StringBuilder();
+
+        foreach (var c in normalizedString)
+        {
+            var unicodeCategory = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+            if (unicodeCategory != System.Globalization.UnicodeCategory.NonSpacingMark)
+            {
+                stringBuilder.Append(c);
+            }
+        }
+
+        return stringBuilder.ToString().Normalize(System.Text.NormalizationForm.FormC);
+    }
 }
