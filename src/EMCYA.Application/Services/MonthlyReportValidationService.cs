@@ -66,6 +66,29 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
             // Find PDF and Excel files
             var filesPaths = await GetReportFilesAsync(report);
 
+            // FIRST VALIDATION: Check that all documents have the same CUIL
+            _logger.LogInformation("Starting CUIL validation for report {ReportId}", reportId);
+            result.CuilValidation = await ValidateCuilConsistencyAsync(filesPaths);
+            
+            if (!result.CuilValidation.IsValid)
+            {
+                _logger.LogError(
+                    "CUIL validation failed for report {ReportId}: {ErrorMessage}",
+                    reportId, result.CuilValidation.ErrorMessage);
+                
+                // Update report status to "Fallido" due to CUIL mismatch
+                report.Status = "Fallido";
+                report.UpdatedAt = DateTime.UtcNow;
+                await _db.SaveChangesAsync();
+                
+                // Return early - no need to continue with value validation if CUILs don't match
+                return result;
+            }
+            
+            _logger.LogInformation(
+                "CUIL validation passed for report {ReportId}. CUIL: {Cuil}",
+                reportId, result.CuilValidation.ExpectedCuil);
+
             // Extract SOIPA from Excel file
             decimal? soipaTotal = null;
             if (!string.IsNullOrEmpty(filesPaths.SOIPAExcelPath))
@@ -262,6 +285,161 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
         }
 
         return comparison;
+    }
+
+    private async Task<CuilValidationDto> ValidateCuilConsistencyAsync(ReportFilePaths paths)
+    {
+        var validation = new CuilValidationDto
+        {
+            IsValid = true
+        };
+
+        var allCuils = new List<(string fileName, string? cuil)>();
+
+        try
+        {
+            // Extract CUIL from F931 PDF
+            if (!string.IsNullOrEmpty(paths.F931Path))
+            {
+                var cuil = await _pdfService.ExtractCuilFromPdfAsync(paths.F931Path);
+                allCuils.Add((Path.GetFileName(paths.F931Path), cuil));
+                validation.FileValidations.Add(new CuilFileValidationDto
+                {
+                    FileName = Path.GetFileName(paths.F931Path),
+                    ExtractedCuil = cuil,
+                    IsValid = !string.IsNullOrEmpty(cuil),
+                    Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
+                });
+            }
+
+            // Extract CUIL from SP PDF
+            if (!string.IsNullOrEmpty(paths.SPPath))
+            {
+                var cuil = await _pdfService.ExtractCuilFromPdfAsync(paths.SPPath);
+                allCuils.Add((Path.GetFileName(paths.SPPath), cuil));
+                validation.FileValidations.Add(new CuilFileValidationDto
+                {
+                    FileName = Path.GetFileName(paths.SPPath),
+                    ExtractedCuil = cuil,
+                    IsValid = !string.IsNullOrEmpty(cuil),
+                    Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
+                });
+            }
+
+            // Extract CUIL from SOIPA Excel
+            if (!string.IsNullOrEmpty(paths.SOIPAExcelPath))
+            {
+                var cuil = await _excelService.ExtractCuilFromExcelAsync(paths.SOIPAExcelPath);
+                allCuils.Add((Path.GetFileName(paths.SOIPAExcelPath), cuil));
+                validation.FileValidations.Add(new CuilFileValidationDto
+                {
+                    FileName = Path.GetFileName(paths.SOIPAExcelPath),
+                    ExtractedCuil = cuil,
+                    IsValid = !string.IsNullOrEmpty(cuil),
+                    Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
+                });
+            }
+
+            // Extract CUIL from all UTHGRA PDFs
+            if (paths.UTHGRAPaths != null)
+            {
+                foreach (var uthgraPath in paths.UTHGRAPaths)
+                {
+                    var cuil = await _pdfService.ExtractCuilFromPdfAsync(uthgraPath);
+                    allCuils.Add((Path.GetFileName(uthgraPath), cuil));
+                    validation.FileValidations.Add(new CuilFileValidationDto
+                    {
+                        FileName = Path.GetFileName(uthgraPath),
+                        ExtractedCuil = cuil,
+                        IsValid = !string.IsNullOrEmpty(cuil),
+                        Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
+                    });
+                }
+            }
+
+            // Extract CUIL from AUTONOMOS PDF
+            if (!string.IsNullOrEmpty(paths.AutonomosPath))
+            {
+                var cuil = await _pdfService.ExtractCuilFromPdfAsync(paths.AutonomosPath);
+                allCuils.Add((Path.GetFileName(paths.AutonomosPath), cuil));
+                validation.FileValidations.Add(new CuilFileValidationDto
+                {
+                    FileName = Path.GetFileName(paths.AutonomosPath),
+                    ExtractedCuil = cuil,
+                    IsValid = !string.IsNullOrEmpty(cuil),
+                    Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
+                });
+            }
+
+            // Get the first valid CUIL as the expected one
+            var validCuils = allCuils.Where(c => !string.IsNullOrEmpty(c.cuil)).ToList();
+            
+            if (validCuils.Count == 0)
+            {
+                validation.IsValid = false;
+                validation.ErrorMessage = "No se pudo extraer el CUIL de ningún documento";
+                _logger.LogError("No CUIL found in any document");
+                
+                foreach (var fileVal in validation.FileValidations)
+                {
+                    fileVal.Status = "NotFound";
+                    fileVal.IsValid = false;
+                }
+                
+                return validation;
+            }
+
+            // Set the expected CUIL (first valid one found)
+            validation.ExpectedCuil = validCuils.First().cuil;
+            
+            _logger.LogInformation("Expected CUIL: {Cuil}", validation.ExpectedCuil);
+
+            // Validate that all CUILs match the expected one
+            foreach (var fileVal in validation.FileValidations)
+            {
+                if (string.IsNullOrEmpty(fileVal.ExtractedCuil))
+                {
+                    fileVal.Status = "NotFound";
+                    fileVal.IsValid = false;
+                    validation.IsValid = false;
+                    _logger.LogWarning(
+                        "CUIL not found in file: {FileName}",
+                        fileVal.FileName);
+                }
+                else if (fileVal.ExtractedCuil != validation.ExpectedCuil)
+                {
+                    fileVal.Status = "Mismatch";
+                    fileVal.IsValid = false;
+                    validation.IsValid = false;
+                    _logger.LogError(
+                        "CUIL mismatch in file {FileName}: Expected {Expected}, Found {Found}",
+                        fileVal.FileName, validation.ExpectedCuil, fileVal.ExtractedCuil);
+                }
+                else
+                {
+                    fileVal.Status = "Match";
+                    fileVal.IsValid = true;
+                }
+            }
+
+            if (!validation.IsValid)
+            {
+                var mismatchedFiles = validation.FileValidations
+                    .Where(f => !f.IsValid)
+                    .Select(f => f.FileName)
+                    .ToList();
+                    
+                validation.ErrorMessage = $"Los siguientes archivos no tienen el CUIL esperado ({validation.ExpectedCuil}): {string.Join(", ", mismatchedFiles)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during CUIL validation");
+            validation.IsValid = false;
+            validation.ErrorMessage = $"Error al validar CUILs: {ex.Message}";
+        }
+
+        return validation;
     }
 
     private async Task<ReportFilePaths> GetReportFilesAsync(Report report)

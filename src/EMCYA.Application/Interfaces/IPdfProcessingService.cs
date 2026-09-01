@@ -48,4 +48,10 @@ public interface IPdfProcessingService
         string? soipaPath, 
         string? uthgraPath, 
         string? autonomosPath);
+
+    /// <summary>
+    /// Extracts CUIL number from a PDF document
+    /// Searches for common CUIL patterns (XX-XXXXXXXX-X)
+    /// </summary>
+    Task<string?> ExtractCuilFromPdfAsync(string filePath);
 }

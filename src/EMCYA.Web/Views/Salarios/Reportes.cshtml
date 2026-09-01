@@ -1164,6 +1164,12 @@
                 $('#emailPreviewSection').hide();
                 $('#btnEnviarEmail').hide();
                 
+                // Limpiar resultados anteriores (incluyendo validación de CUIL)
+                $('#cuilValidacionResumen').remove();
+                $('#validacionLista').empty();
+                $('#validacionResumen').show();
+                $('#validacionLista').show();
+                
                 // Llamar al endpoint de validación
                 $.ajax({
                     url: '@Url.Action("ValidateMonthlyReport", "Salarios")',
@@ -1201,7 +1207,100 @@
             function mostrarResultadosValidacion(validation, reportId) {
                 $('#validacionResultados').show();
                 
-                // Actualizar resumen
+                // MOSTRAR VALIDACIÓN DE CUIL (NUEVA SECCIÓN)
+                if (validation.cuilValidation) {
+                    const cuilValidation = validation.cuilValidation;
+                    const cuilIsValid = cuilValidation.isValid;
+                    
+                    // Crear sección de validación de CUIL
+                    const cuilAlertClass = cuilIsValid ? 'alert-success' : 'alert-danger';
+                    const cuilIcon = cuilIsValid ? 'fe-check-circle' : 'fe-x-circle';
+                    const cuilStatusText = cuilIsValid ? 'Validación de CUIL Exitosa' : 'Error en Validación de CUIL';
+                    
+                    let cuilHtml = `
+                        <div class="alert ${cuilAlertClass} mb-4" id="cuilValidacionResumen">
+                            <h6 class="alert-heading mb-2">
+                                <i class="fe ${cuilIcon} me-2"></i>${cuilStatusText}
+                            </h6>
+                    `;
+                    
+                    if (cuilIsValid) {
+                        cuilHtml += `
+                            <p class="mb-2">
+                                <strong>✓ CUIL Validado:</strong> ${cuilValidation.expectedCuil || 'N/A'}
+                            </p>
+                            <p class="mb-0 text-muted">
+                                <small>Todos los documentos tienen el mismo número de CUIL.</small>
+                            </p>
+                        `;
+                    } else {
+                        cuilHtml += `
+                            <p class="mb-2">
+                                <strong>✗ Error:</strong> ${cuilValidation.errorMessage || 'Los documentos no tienen el mismo CUIL'}
+                            </p>
+                        `;
+                        
+                        if (cuilValidation.expectedCuil) {
+                            cuilHtml += `<p class="mb-2"><strong>CUIL Esperado:</strong> ${cuilValidation.expectedCuil}</p>`;
+                        }
+                        
+                        // Mostrar detalles por archivo
+                        if (cuilValidation.fileValidations && cuilValidation.fileValidations.length > 0) {
+                            cuilHtml += '<div class="mt-3"><strong>Detalle por archivo:</strong><ul class="mb-0 mt-2">';
+                            
+                            cuilValidation.fileValidations.forEach(function(fileVal) {
+                                const fileIcon = fileVal.status === 'Match' ? '✓' : 
+                                               fileVal.status === 'Mismatch' ? '✗' : '?';
+                                const fileStatusClass = fileVal.status === 'Match' ? 'text-success' : 
+                                                       fileVal.status === 'Mismatch' ? 'text-danger' : 'text-warning';
+                                
+                                let fileStatusText = '';
+                                if (fileVal.status === 'Match') {
+                                    fileStatusText = `CUIL: ${fileVal.extractedCuil}`;
+                                } else if (fileVal.status === 'Mismatch') {
+                                    fileStatusText = `CUIL encontrado: ${fileVal.extractedCuil || 'N/A'} (no coincide)`;
+                                } else if (fileVal.status === 'NotFound') {
+                                    fileStatusText = 'CUIL no encontrado';
+                                } else {
+                                    fileStatusText = 'Error al procesar';
+                                }
+                                
+                                cuilHtml += `
+                                    <li class="${fileStatusClass}">
+                                        <strong>${fileIcon} ${fileVal.fileName}:</strong> ${fileStatusText}
+                                    </li>
+                                `;
+                            });
+                            
+                            cuilHtml += '</ul></div>';
+                        }
+                        
+                        cuilHtml += `
+                            <div class="mt-3 p-2 bg-white bg-opacity-10 rounded">
+                                <small>
+                                    <i class="fe fe-info me-1"></i>
+                                    <strong>Importante:</strong> Todos los documentos del reporte deben tener el mismo número de CUIL. 
+                                    Por favor, verifique los archivos y vuelva a subirlos si es necesario.
+                                </small>
+                            </div>
+                        `;
+                    }
+                    
+                    cuilHtml += '</div>';
+                    
+                    // Insertar la validación de CUIL al inicio de los resultados
+                    $('#validacionResultados').prepend(cuilHtml);
+                    
+                    // Si la validación de CUIL falló, no mostrar el resto (valores)
+                    if (!cuilIsValid) {
+                        // Ocultar la sección de comparaciones de valores
+                        $('#validacionResumen').hide();
+                        $('#validacionLista').hide();
+                        return; // No continuar con la visualización de valores
+                    }
+                }
+                
+                // Actualizar resumen (SOLO SE MUESTRA SI CUIL ES VÁLIDO)
                 const resumenBadgeClass = validation.allMatch ? 'success' : 
                                          validation.matchCount > 0 ? 'warning' : 'error';
                 

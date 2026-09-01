@@ -2,6 +2,7 @@ using EMCYA.Application.DTOs;
 using EMCYA.Application.Interfaces;
 using Microsoft.Extensions.Logging;
 using OfficeOpenXml;
+using System.Text.RegularExpressions;
 
 namespace EMCYA.Application.Services;
 
@@ -416,5 +417,144 @@ public class ExcelProcessingService : IExcelProcessingService
             _logger.LogDebug(ex, "Could not extract decimal from SOIPA cell [{Row}, {Col}]", row, col);
             return null;
         }
+    }
+
+    public async Task<string?> ExtractCuilFromExcelAsync(string filePath)
+    {
+        return await Task.Run(() =>
+        {
+            try
+            {
+                _logger.LogInformation("Extracting CUIL from Excel file: {FilePath}", filePath);
+
+                if (!File.Exists(filePath))
+                {
+                    _logger.LogWarning("Excel file not found: {FilePath}", filePath);
+                    return null;
+                }
+
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using var package = new ExcelPackage(new FileInfo(filePath));
+
+                // Try to find CUIL in all worksheets
+                foreach (var worksheet in package.Workbook.Worksheets)
+                {
+                    _logger.LogDebug("Searching for CUIL in worksheet: {WorksheetName}", worksheet.Name);
+
+                    // Search in all cells for CUIL patterns
+                    var maxRow = Math.Min(worksheet.Dimension?.End.Row ?? 100, 100); // Check first 100 rows
+                    var maxCol = Math.Min(worksheet.Dimension?.End.Column ?? 20, 20); // Check first 20 columns
+
+                    for (int row = 1; row <= maxRow; row++)
+                    {
+                        for (int col = 1; col <= maxCol; col++)
+                        {
+                            var cell = worksheet.Cells[row, col];
+                            var cellValue = cell.Text?.Trim();
+
+                            if (string.IsNullOrEmpty(cellValue))
+                                continue;
+
+                            // Look for CUIL label
+                            if (Regex.IsMatch(cellValue, @"CUIL|C\.U\.I\.L\.|CUIT|C\.U\.I\.T\.", RegexOptions.IgnoreCase))
+                            {
+                                // Check adjacent cells (right, below)
+                                var adjacentCells = new[]
+                                {
+                                    worksheet.Cells[row, col + 1].Text?.Trim(), // Right
+                                    worksheet.Cells[row + 1, col].Text?.Trim(), // Below
+                                    worksheet.Cells[row, col + 2].Text?.Trim()  // Two cells right
+                                };
+
+                                foreach (var adjacentValue in adjacentCells)
+                                {
+                                    if (string.IsNullOrEmpty(adjacentValue))
+                                        continue;
+
+                                    var cuil = ExtractAndValidateCuil(adjacentValue);
+                                    if (cuil != null)
+                                    {
+                                        _logger.LogInformation("Found CUIL in Excel: {Cuil} at row {Row}, col {Col}", 
+                                            cuil, row, col);
+                                        return cuil;
+                                    }
+                                }
+                            }
+
+                            // Check if the cell itself contains a CUIL
+                            var cuilInCell = ExtractAndValidateCuil(cellValue);
+                            if (cuilInCell != null)
+                            {
+                                _logger.LogInformation("Found CUIL in Excel: {Cuil} at row {Row}, col {Col}", 
+                                    cuilInCell, row, col);
+                                return cuilInCell;
+                            }
+                        }
+                    }
+                }
+
+                _logger.LogWarning("Could not extract CUIL from Excel file: {FilePath}", Path.GetFileName(filePath));
+                return null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error extracting CUIL from Excel file: {FilePath}", filePath);
+                return null;
+            }
+        });
+    }
+
+    /// <summary>
+    /// Extracts and validates a CUIL from a string
+    /// </summary>
+    private string? ExtractAndValidateCuil(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return null;
+
+        // CUIL patterns
+        var cuilPatterns = new[]
+        {
+            // Standard format: 20-12345678-9
+            @"(\d{2}-\d{8}-\d{1})",
+            // Without dashes: 20123456789
+            @"(\d{11})",
+            // With spaces: 20 12345678 9
+            @"(\d{2}\s+\d{8}\s+\d{1})"
+        };
+
+        foreach (var pattern in cuilPatterns)
+        {
+            var match = Regex.Match(text, pattern);
+            if (match.Success)
+            {
+                var cuil = match.Groups[1].Value;
+
+                // Normalize: remove spaces
+                cuil = cuil.Replace(" ", "");
+
+                // If it's 11 digits without dashes, add them
+                if (cuil.Length == 11 && !cuil.Contains("-"))
+                {
+                    cuil = $"{cuil.Substring(0, 2)}-{cuil.Substring(2, 8)}-{cuil.Substring(10, 1)}";
+                }
+
+                // Validate CUIL format: XX-XXXXXXXX-X
+                if (Regex.IsMatch(cuil, @"^\d{2}-\d{8}-\d{1}$"))
+                {
+                    // Basic validation: CUIL should start with valid prefix
+                    var prefix = cuil.Substring(0, 2);
+                    var validPrefixes = new[] { "20", "23", "24", "27", "30", "31", "32", "33", "34" };
+
+                    if (validPrefixes.Contains(prefix))
+                    {
+                        return cuil;
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 }

@@ -509,6 +509,82 @@ public class PdfProcessingService : IPdfProcessingService
         return result;
     }
 
+    public async Task<string?> ExtractCuilFromPdfAsync(string filePath)
+    {
+        try
+        {
+            _logger.LogInformation("Extracting CUIL from PDF: {FilePath}", filePath);
+
+            if (!File.Exists(filePath))
+            {
+                _logger.LogWarning("PDF file not found: {FilePath}", filePath);
+                return null;
+            }
+
+            var text = await ExtractTextFromPdfAsync(filePath);
+            if (string.IsNullOrEmpty(text))
+            {
+                _logger.LogWarning("No text extracted from PDF for CUIL extraction");
+                return null;
+            }
+
+            // Common CUIL patterns in Argentina: XX-XXXXXXXX-X
+            var cuilPatterns = new[]
+            {
+                // Standard format: 20-12345678-9 or 27-12345678-9
+                @"\b(\d{2}-\d{8}-\d{1})\b",
+                // Without dashes: 20123456789
+                @"\b(\d{11})\b",
+                // After labels like "CUIL:", "C.U.I.L.:", "CUIT:", etc.
+                @"(?:CUIL|C\.U\.I\.L\.|CUIT|C\.U\.I\.T\.)[:\s]*(\d{2}[-\s]?\d{8}[-\s]?\d{1})",
+                // In forms after "Nro:" or similar
+                @"(?:Nro|N°|Número)[:\s]*(\d{2}[-\s]?\d{8}[-\s]?\d{1})"
+            };
+
+            foreach (var pattern in cuilPatterns)
+            {
+                var matches = Regex.Matches(text, pattern, RegexOptions.IgnoreCase);
+                
+                foreach (Match match in matches)
+                {
+                    var cuil = match.Groups[1].Value;
+                    
+                    // Normalize: remove spaces and ensure it has dashes
+                    cuil = cuil.Replace(" ", "");
+                    
+                    // If it's 11 digits without dashes, add them
+                    if (cuil.Length == 11 && !cuil.Contains("-"))
+                    {
+                        cuil = $"{cuil.Substring(0, 2)}-{cuil.Substring(2, 8)}-{cuil.Substring(10, 1)}";
+                    }
+                    
+                    // Validate CUIL format: XX-XXXXXXXX-X
+                    if (Regex.IsMatch(cuil, @"^\d{2}-\d{8}-\d{1}$"))
+                    {
+                        // Basic validation: CUIL should start with valid prefix (20-27, 30-34, 23, 24)
+                        var prefix = cuil.Substring(0, 2);
+                        var validPrefixes = new[] { "20", "23", "24", "27", "30", "31", "32", "33", "34" };
+                        
+                        if (validPrefixes.Contains(prefix))
+                        {
+                            _logger.LogInformation("Extracted CUIL from PDF: {Cuil} using pattern: {Pattern}", 
+                                cuil, pattern);
+                            return cuil;
+                        }
+                    }
+                }
+            }
+
+            _logger.LogWarning("Could not extract valid CUIL from PDF: {FilePath}", Path.GetFileName(filePath));
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error extracting CUIL from PDF: {FilePath}", filePath);
+            return null;
+        }
+    }
+
     /// <summary>
     /// Extracts all text from a PDF file using multiple extraction strategies
     /// </summary>

@@ -24,4 +24,12 @@ public interface IExcelProcessingService
     /// <param name="filePath">Physical path to the SOIPA Excel file</param>
     /// <returns>Total value or null if extraction fails</returns>
     Task<decimal?> ExtractSOIPATotalAsync(string filePath);
+
+    /// <summary>
+    /// Extracts CUIL number from an Excel file
+    /// Searches for common CUIL patterns (XX-XXXXXXXX-X) or cells labeled as "CUIL" or "C.U.I.L."
+    /// </summary>
+    /// <param name="filePath">Physical path to the Excel file</param>
+    /// <returns>CUIL string or null if not found</returns>
+    Task<string?> ExtractCuilFromExcelAsync(string filePath);
 }

@@ -124,9 +124,31 @@ public class MonthlyReportComparisonDto
 public class MonthlyReportValidationDto
 {
     public int ReportId { get; set; }
+    public CuilValidationDto? CuilValidation { get; set; }
     public List<MonthlyReportComparisonDto> Comparisons { get; set; } = new();
     public bool AllMatch { get; set; }
     public int MatchCount { get; set; }
     public int TotalCount { get; set; }
 }
 
+/// <summary>
+/// CUIL validation result - ensures all documents have the same CUIL
+/// </summary>
+public class CuilValidationDto
+{
+    public bool IsValid { get; set; }
+    public string? ExpectedCuil { get; set; }
+    public List<CuilFileValidationDto> FileValidations { get; set; } = new();
+    public string? ErrorMessage { get; set; }
+}
+
+/// <summary>
+/// CUIL validation for a specific file
+/// </summary>
+public class CuilFileValidationDto
+{
+    public string FileName { get; set; } = string.Empty;
+    public string? ExtractedCuil { get; set; }
+    public bool IsValid { get; set; }
+    public string Status { get; set; } = string.Empty; // "Match", "Mismatch", "NotFound", "Error"
+}
