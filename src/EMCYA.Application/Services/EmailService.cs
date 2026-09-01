@@ -61,7 +61,7 @@ public class EmailService : IEmailService
     /// <summary>
     /// Sends validation report email to client with attachments
     /// </summary>
-    public async Task<(bool Success, string? ErrorMessage)> SendReportValidationEmailAsync(int reportId)
+    public async Task<(bool Success, string? ErrorMessage)> SendReportValidationEmailAsync(int reportId, List<string>? ccEmails = null)
     {
         try
         {
@@ -99,6 +99,19 @@ public class EmailService : IEmailService
             using var message = new MailMessage();
             message.From = new MailAddress(fromEmail, fromName);
             message.To.Add(new MailAddress(report.Client.Email));
+            
+            // Add CC emails if provided
+            if (ccEmails != null && ccEmails.Count > 0)
+            {
+                foreach (var ccEmail in ccEmails)
+                {
+                    if (!string.IsNullOrWhiteSpace(ccEmail) && IsValidEmail(ccEmail))
+                    {
+                        message.CC.Add(new MailAddress(ccEmail));
+                        _logger.LogInformation("Added CC: {CcEmail} for report {ReportId}", ccEmail, reportId);
+                    }
+                }
+            }
             
             var clientName = !string.IsNullOrEmpty(report.Client.Company) 
                 ? report.Client.Company 
@@ -161,8 +174,8 @@ public class EmailService : IEmailService
             await smtpClient.SendMailAsync(message);
 
             _logger.LogInformation(
-                "Email sent successfully to {Email} for report {ReportId}", 
-                report.Client.Email, reportId);
+                "Email sent successfully to {Email} (CC: {CcCount}) for report {ReportId}", 
+                report.Client.Email, message.CC.Count, reportId);
 
             // Update report status to "Enviado" after successful email send
             report.Status = "Enviado";
@@ -179,6 +192,22 @@ public class EmailService : IEmailService
         {
             _logger.LogError(ex, "Error sending email for report {ReportId}", reportId);
             return (false, $"Error al enviar email: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Validates email address format
+    /// </summary>
+    private bool IsValidEmail(string email)
+    {
+        try
+        {
+            var addr = new MailAddress(email);
+            return addr.Address == email;
+        }
+        catch
+        {
+            return false;
         }
     }
 

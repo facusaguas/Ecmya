@@ -241,6 +241,111 @@
     </div>
 </div>
 
+<!-- ABM Emails del Cliente -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="content-page-header content-page-headersplit">
+            <h5>Emails del Cliente</h5>
+            <div class="list-btn">
+                <ul>
+                    <li>
+                        <button type="button" class="btn btn-primary" onclick="openEmailModal()">
+                            <i class="fa fa-plus me-2"></i>Agregar Email
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="table-resposnive">
+            <table class="table datatable" id="email-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nombre</th>
+                        <th>Email</th>
+                        <th>Creado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="email-tbody">
+                    @foreach (var e in Model.ClientEmails)
+                    {
+                        <tr id="email-row-@e.Id">
+                            <td>@e.Id</td>
+                            <td>@e.Name</td>
+                            <td>@e.Email</td>
+                            <td>@e.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <div class="table-actions d-flex">
+                                    <a class="delete-table me-2" href="javascript:void(0);" onclick="editEmail(@e.Id)">
+                                        <img src="~/assets/img/icons/edit.svg" alt="editar">
+                                    </a>
+                                    <a class="delete-table" href="javascript:void(0);" onclick="confirmDeleteEmail(@e.Id, '@e.Name')">
+                                        <img src="~/assets/img/icons/delete.svg" alt="eliminar">
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear/Editar Email -->
+<div class="modal fade" id="email-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="email-modal-title">Agregar Email</h5>
+                <button type="button" class="btn-close close-modal" data-bs-dismiss="modal">
+                    <i class="fe fe-x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="email-error" class="alert alert-danger d-none"></div>
+                <input type="hidden" id="email-id" value="0">
+                <div class="form-set">
+                    <label>Nombre</label>
+                    <input type="text" id="email-name" class="form-control" placeholder="Ej: Juan Pérez">
+                </div>
+                <div class="form-set">
+                    <label>Email</label>
+                    <input type="email" id="email-address" class="form-control" placeholder="ejemplo@email.com">
+                </div>
+            </div>
+            <div class="modal-footer pt-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-submit" onclick="saveEmail()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Eliminar Email -->
+<div class="modal fade" id="email-delete-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Eliminar Email</h5>
+                <button type="button" class="btn-close close-modal" data-bs-dismiss="modal">
+                    <i class="fe fe-x"></i>
+                </button>
+            </div>
+            <div class="modal-body py-0">
+                <div class="del-modal">
+                    <p>¿Estás seguro que deseas eliminar el email de <strong id="email-delete-name"></strong>?</p>
+                </div>
+            </div>
+            <div class="modal-footer pt-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="deleteEmail()">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Eliminar Acceso Arca -->
 <div class="modal fade" id="arca-delete-modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -270,6 +375,7 @@
         var antiForgeryToken = '@Html.AntiForgeryToken()';
         var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
         var arcaDeleteId = 0;
+        var emailDeleteId = 0;
 
         function copyPassword(pwd) {
             function showCopied(el) {
@@ -293,6 +399,74 @@
                 document.body.removeChild(ta);
                 showCopied(el);
             }
+        }
+
+        // Helpers Email
+        function openEmailModal() {
+            document.getElementById('email-id').value = 0;
+            document.getElementById('email-modal-title').textContent = 'Agregar Email';
+            document.getElementById('email-name').value = '';
+            document.getElementById('email-address').value = '';
+            document.getElementById('email-error').classList.add('d-none');
+            new bootstrap.Modal(document.getElementById('email-modal')).show();
+        }
+
+        function editEmail(id) {
+            fetch('@Url.Action("GetClientEmail", "Clients")?id=' + id)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('email-id').value = data.id;
+                    document.getElementById('email-modal-title').textContent = 'Editar Email';
+                    document.getElementById('email-name').value = data.name;
+                    document.getElementById('email-address').value = data.email;
+                    document.getElementById('email-error').classList.add('d-none');
+                    new bootstrap.Modal(document.getElementById('email-modal')).show();
+                });
+        }
+
+        function saveEmail() {
+            var id = parseInt(document.getElementById('email-id').value);
+            var dto = {
+                id: id,
+                clientId: clientId,
+                name: document.getElementById('email-name').value,
+                email: document.getElementById('email-address').value
+            };
+
+            var url = id === 0
+                ? '@Url.Action("CreateClientEmail", "Clients")'
+                : '@Url.Action("UpdateClientEmail", "Clients")';
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                body: JSON.stringify(dto)
+            }).then(r => {
+                if (!r.ok) return r.text().then(t => { throw new Error(t); });
+                bootstrap.Modal.getInstance(document.getElementById('email-modal')).hide();
+                location.reload();
+            }).catch(err => {
+                var errDiv = document.getElementById('email-error');
+                errDiv.textContent = err.message;
+                errDiv.classList.remove('d-none');
+            });
+        }
+
+        function confirmDeleteEmail(id, name) {
+            emailDeleteId = id;
+            document.getElementById('email-delete-name').textContent = name;
+            new bootstrap.Modal(document.getElementById('email-delete-modal')).show();
+        }
+
+        function deleteEmail() {
+            fetch('@Url.Action("DeleteClientEmail", "Clients")?id=' + emailDeleteId, {
+                method: 'POST',
+                headers: { 'RequestVerificationToken': token }
+            }).then(r => {
+                if (!r.ok) return r.text().then(t => { throw new Error(t); });
+                bootstrap.Modal.getInstance(document.getElementById('email-delete-modal')).hide();
+                location.reload();
+            });
         }
 
         // Función para cargar ciudades según provincia seleccionada

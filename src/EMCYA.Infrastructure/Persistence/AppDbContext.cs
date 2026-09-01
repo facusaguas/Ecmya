@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Province> Provinces => Set<Province>();
     public DbSet<City> Cities => Set<City>();
     public DbSet<ArcaAccess> ArcaAccesses => Set<ArcaAccess>();
+    public DbSet<ClientEmail> ClientEmails => Set<ClientEmail>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<ReportFile> ReportFiles => Set<ReportFile>();
     public DbSet<VoucherReport> VoucherReports => Set<VoucherReport>();

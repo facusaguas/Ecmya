@@ -20,4 +20,5 @@ public class Client : BaseEntity
     public City? City { get; set; }
 
     public ICollection<ArcaAccess> ArcaAccesses { get; set; } = [];
+    public ICollection<ClientEmail> ClientEmails { get; set; } = [];
 }

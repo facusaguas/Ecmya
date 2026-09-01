@@ -10,11 +10,13 @@ public class ClientsController : Controller
 {
     private readonly IClientService _clientService;
     private readonly IArcaAccessService _arcaService;
+    private readonly IClientEmailService _emailService;
 
-    public ClientsController(IClientService clientService, IArcaAccessService arcaService)
+    public ClientsController(IClientService clientService, IArcaAccessService arcaService, IClientEmailService emailService)
     {
         _clientService = clientService;
         _arcaService   = arcaService;
+        _emailService  = emailService;
     }
 
     public async Task<IActionResult> Index(string? company)
@@ -60,6 +62,10 @@ public class ClientsController : Controller
     {
         var dto = await _clientService.GetByIdAsync(id);
         if (dto is null) return NotFound();
+        
+        // Cargar emails del cliente
+        dto.ClientEmails = await _emailService.GetByClientAsync(id);
+        
         return View(dto);
     }
 
@@ -75,6 +81,7 @@ public class ClientsController : Controller
             dto.Provinces    = await _clientService.GetProvincesAsync();
             dto.Cities       = dto.ProvinceId.HasValue ? await _clientService.GetCitiesByProvinceAsync(dto.ProvinceId.Value) : [];
             dto.ArcaAccesses = await _arcaService.GetByClientAsync(dto.Id);
+            dto.ClientEmails = await _emailService.GetByClientAsync(dto.Id);
             return View(dto);
         }
 
@@ -85,6 +92,7 @@ public class ClientsController : Controller
             dto.Provinces    = await _clientService.GetProvincesAsync();
             dto.Cities       = dto.ProvinceId.HasValue ? await _clientService.GetCitiesByProvinceAsync(dto.ProvinceId.Value) : [];
             dto.ArcaAccesses = await _arcaService.GetByClientAsync(dto.Id);
+            dto.ClientEmails = await _emailService.GetByClientAsync(dto.Id);
             return View(dto);
         }
 
@@ -156,6 +164,56 @@ public class ClientsController : Controller
     public async Task<IActionResult> DeleteArcaAccess(int id)
     {
         var (success, error) = await _arcaService.DeleteAsync(id);
+        if (!success) return BadRequest(error);
+        return Ok();
+    }
+
+    // --- Endpoints JSON para ABM de ClientEmail ---
+
+    [HttpGet]
+    public async Task<IActionResult> GetClientEmails(int clientId)
+    {
+        var list = await _emailService.GetByClientAsync(clientId);
+        return Json(list);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetClientEmail(int id)
+    {
+        var dto = await _emailService.GetByIdAsync(id);
+        if (dto is null) return NotFound();
+        return Json(dto);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateClientEmail([FromBody] ClientEmailFormDto dto)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+
+        var (success, error) = await _emailService.CreateAsync(dto);
+        if (!success) return BadRequest(error);
+        return Ok();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateClientEmail([FromBody] ClientEmailFormDto dto)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+
+        var (success, error) = await _emailService.UpdateAsync(dto);
+        if (!success) return BadRequest(error);
+        return Ok();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteClientEmail(int id)
+    {
+        var (success, error) = await _emailService.DeleteAsync(id);
         if (!success) return BadRequest(error);
         return Ok();
     }

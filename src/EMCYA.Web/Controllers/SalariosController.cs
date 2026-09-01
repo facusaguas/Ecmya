@@ -12,15 +12,18 @@ public class SalariosController : Controller
     private readonly IClientService _clientService;
     private readonly IReportService _reportService;
     private readonly IMonthlyReportValidationService _validationService;
+    private readonly IClientEmailService _clientEmailService;
 
     public SalariosController(
         IClientService clientService, 
         IReportService reportService,
-        IMonthlyReportValidationService validationService)
+        IMonthlyReportValidationService validationService,
+        IClientEmailService clientEmailService)
     {
         _clientService = clientService;
         _reportService = reportService;
         _validationService = validationService;
+        _clientEmailService = clientEmailService;
     }
 
     // Vista principal de reportes
@@ -144,15 +147,39 @@ public class SalariosController : Controller
         }
     }
 
+    // Endpoint para obtener emails del cliente asociados a un reporte
+    [HttpGet]
+    public async Task<IActionResult> GetClientEmailsForReport(int reportId)
+    {
+        try
+        {
+            var report = await _reportService.GetReportByIdAsync(reportId);
+            if (report == null)
+            {
+                return NotFound(new { message = "Reporte no encontrado" });
+            }
+
+            var emails = await _clientEmailService.GetByClientAsync(report.ClientId);
+            return Ok(new { emails });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = $"Error al obtener emails: {ex.Message}" });
+        }
+    }
+
     // Endpoint para enviar email de validación al cliente
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SendValidationEmail(int reportId)
+    public async Task<IActionResult> SendValidationEmail([FromBody] SendEmailRequest request)
     {
         try
         {
             var emailService = HttpContext.RequestServices.GetRequiredService<IEmailService>();
-            var (success, errorMessage) = await emailService.SendReportValidationEmailAsync(reportId);
+            var (success, errorMessage) = await emailService.SendReportValidationEmailAsync(
+                request.ReportId, 
+                request.CcEmails ?? new List<string>()
+            );
             
             if (!success)
             {
@@ -165,6 +192,13 @@ public class SalariosController : Controller
         {
             return BadRequest(new { message = $"Error al enviar el email: {ex.Message}" });
         }
+    }
+
+    // DTO para la solicitud de envío de email
+    public class SendEmailRequest
+    {
+        public int ReportId { get; set; }
+        public List<string>? CcEmails { get; set; }
     }
 
     // Endpoint para descargar un archivo

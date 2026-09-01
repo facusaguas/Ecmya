@@ -14,6 +14,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IClientService, ClientService>();
         services.AddScoped<IArcaAccessService, ArcaAccessService>();
+        services.AddScoped<IClientEmailService, ClientEmailService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IExcelProcessingService, ExcelProcessingService>();
         services.AddScoped<IPdfProcessingService, PdfProcessingService>();

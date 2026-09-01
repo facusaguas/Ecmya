@@ -538,6 +538,27 @@
                     <!-- Preview del Email (solo visible si validación exitosa) -->
                     <div id="emailPreviewSection" style="display: none;">
                         <hr class="my-4">
+                        
+                        <!-- Selector de Emails CC -->
+                        <div class="mb-4">
+                            <h6 class="mb-3">
+                                <i class="fe fe-users me-2"></i>Destinatarios en Copia (CC)
+                            </h6>
+                            <div class="form-group">
+                                <label for="emailCcSelect" class="form-label">Seleccionar emails adicionales</label>
+                                <select id="emailCcSelect" class="form-select" multiple size="5">
+                                    <option value="none" selected>Ninguno (solo email principal)</option>
+                                    <option value="all">Todos (todos los emails del cliente)</option>
+                                    <!-- Se llenará dinámicamente con los emails del cliente -->
+                                </select>
+                                <small class="form-text text-muted">
+                                    <i class="fe fe-info me-1"></i>
+                                    Mantén presionado Ctrl (Windows) o Cmd (Mac) para seleccionar múltiples opciones.
+                                    El email principal siempre se enviará como destinatario principal.
+                                </small>
+                            </div>
+                        </div>
+                        
                         <h6 class="mb-3">
                             <i class="fe fe-mail me-2"></i>Preview del Email al Cliente
                         </h6>
@@ -1270,16 +1291,79 @@
                 const previewUrl = '@Url.Action("GetEmailPreview", "Salarios")?reportId=' + reportId;
                 $('#emailPreviewFrame').attr('src', previewUrl);
                 
+                // Cargar emails del cliente para el selector CC
+                cargarEmailsCliente(reportId);
+                
                 // Mostrar botón de enviar email
                 $('#btnEnviarEmail').show().off('click').on('click', function() {
                     enviarEmailValidacion(reportId);
                 });
             }
             
+            // Función para cargar emails del cliente en el selector CC
+            function cargarEmailsCliente(reportId) {
+                $.ajax({
+                    url: '@Url.Action("GetClientEmailsForReport", "Salarios")',
+                    type: 'GET',
+                    data: { reportId: reportId },
+                    success: function(response) {
+                        const select = $('#emailCcSelect');
+                        // Limpiar opciones dinámicas (mantener "Ninguno" y "Todos")
+                        select.find('option').not('[value="none"], [value="all"]').remove();
+                        
+                        if (response.emails && response.emails.length > 0) {
+                            // Agregar opción "Todos" si no existe
+                            if (select.find('option[value="all"]').length === 0) {
+                                select.find('option[value="none"]').after(
+                                    '<option value="all">Todos (todos los emails del cliente)</option>'
+                                );
+                            }
+                            
+                            // Agregar cada email individual
+                            response.emails.forEach(function(email) {
+                                select.append(
+                                    $('<option></option>')
+                                        .val(email.email)
+                                        .text(`${email.name} - ${email.email}`)
+                                );
+                            });
+                        } else {
+                            // Si no hay emails adicionales, ocultar la opción "Todos"
+                            select.find('option[value="all"]').hide();
+                        }
+                    },
+                    error: function() {
+                        console.warn('No se pudieron cargar los emails del cliente');
+                    }
+                });
+            }
+            
             // Función para enviar el email al cliente
             function enviarEmailValidacion(reportId) {
+                // Obtener emails CC seleccionados
+                const selectedOptions = $('#emailCcSelect').val() || [];
+                let ccEmails = [];
+                
+                if (selectedOptions.includes('all')) {
+                    // Si se seleccionó "Todos", obtener todos los emails individuales
+                    $('#emailCcSelect option').each(function() {
+                        const val = $(this).val();
+                        if (val !== 'none' && val !== 'all' && val) {
+                            ccEmails.push(val);
+                        }
+                    });
+                } else if (!selectedOptions.includes('none')) {
+                    // Si no es "Ninguno", agregar los seleccionados individualmente
+                    ccEmails = selectedOptions.filter(val => val !== 'none' && val !== 'all');
+                }
+                
                 // Confirmar antes de enviar
-                if (!confirm('¿Está seguro de enviar el email al cliente?')) {
+                let confirmMessage = '¿Está seguro de enviar el email al cliente?';
+                if (ccEmails.length > 0) {
+                    confirmMessage += `\n\nSe enviará copia (CC) a ${ccEmails.length} email(s) adicional(es).`;
+                }
+                
+                if (!confirm(confirmMessage)) {
                     return;
                 }
                 
@@ -1291,9 +1375,14 @@
                 $.ajax({
                     url: '@Url.Action("SendValidationEmail", "Salarios")',
                     type: 'POST',
-                    data: {
+                    contentType: 'application/json',
+                    data: JSON.stringify({
                         reportId: reportId,
+                        ccEmails: ccEmails,
                         __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    }),
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
                     },
                     success: function(response) {
                         notyf.success(response.message || 'Email enviado exitosamente');

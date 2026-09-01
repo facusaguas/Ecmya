@@ -62,6 +62,9 @@ public class ClientFormDto
 
     // Accesos Arca (solo lectura en el form, el ABM es por AJAX)
     public List<ArcaAccessListItemDto> ArcaAccesses { get; set; } = [];
+    
+    // Emails del cliente (solo lectura en el form, el ABM es por AJAX)
+    public List<ClientEmailListItemDto> ClientEmails { get; set; } = [];
 }
 
 public class ProvinceOptionDto

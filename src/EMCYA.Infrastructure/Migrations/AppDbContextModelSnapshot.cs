@@ -92,6 +92,43 @@ namespace EMCYA.Infrastructure.Migrations
                     b.ToTable("cities", (string)null);
                 });
 
+            modelBuilder.Entity("EMCYA.Domain.Entities.ClientEmail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("ClientId", "Email")
+                        .IsUnique();
+
+                    b.ToTable("client_emails", (string)null);
+                });
+
             modelBuilder.Entity("EMCYA.Domain.Entities.Client", b =>
                 {
                     b.Property<int>("Id")
@@ -103,6 +140,10 @@ namespace EMCYA.Infrastructure.Migrations
                     b.Property<string>("Address")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Arca")
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)");
 
                     b.Property<int?>("CityId")
                         .HasColumnType("integer");
@@ -163,6 +204,41 @@ namespace EMCYA.Infrastructure.Migrations
                     b.ToTable("clients", (string)null);
                 });
 
+            modelBuilder.Entity("EMCYA.Domain.Entities.ClientEmail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId", "Email")
+                        .IsUnique();
+
+                    b.ToTable("client_emails", (string)null);
+                });
+
             modelBuilder.Entity("EMCYA.Domain.Entities.Province", b =>
                 {
                     b.Property<int>("Id")
@@ -188,6 +264,134 @@ namespace EMCYA.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("provinces", (string)null);
+                });
+
+            modelBuilder.Entity("EMCYA.Domain.Entities.Report", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AutonomosValue")
+                        .HasColumnType("numeric(15,2)")
+                        .HasColumnName("autonomos_value");
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal?>("F931Value")
+                        .HasColumnType("numeric(15,2)")
+                        .HasColumnName("f931_value");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer")
+                        .HasColumnName("month");
+
+                    b.Property<string>("ReportType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("report_type");
+
+                    b.Property<decimal?>("SOIPAValue")
+                        .HasColumnType("numeric(15,2)")
+                        .HasColumnName("soipa_value");
+
+                    b.Property<decimal?>("SPValue")
+                        .HasColumnType("numeric(15,2)")
+                        .HasColumnName("sp_value");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Pending")
+                        .HasColumnName("status");
+
+                    b.Property<decimal?>("UTHGRAValue")
+                        .HasColumnType("numeric(15,2)")
+                        .HasColumnName("uthgra_value");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportType")
+                        .HasDatabaseName("ix_reports_report_type");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_reports_status");
+
+                    b.HasIndex("ClientId", "Year", "Month")
+                        .HasDatabaseName("ix_reports_client_id_year_month");
+
+                    b.ToTable("reports", (string)null);
+                });
+
+            modelBuilder.Entity("EMCYA.Domain.Entities.ReportFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Extension")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("extension");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("file_path");
+
+                    b.Property<int>("ReportId")
+                        .HasColumnType("integer")
+                        .HasColumnName("report_id");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("uploaded_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId")
+                        .HasDatabaseName("ix_report_files_report_id");
+
+                    b.HasIndex("UploadedAt")
+                        .HasDatabaseName("ix_report_files_uploaded_at");
+
+                    b.ToTable("report_files", (string)null);
                 });
 
             modelBuilder.Entity("EMCYA.Domain.Entities.Role", b =>
@@ -299,6 +503,162 @@ namespace EMCYA.Infrastructure.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("EMCYA.Domain.Entities.VoucherImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AiConfidence")
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("ai_confidence");
+
+                    b.Property<DateTime?>("AiExtractedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ai_extracted_date");
+
+                    b.Property<decimal?>("AiExtractedTotal")
+                        .HasColumnType("numeric(15,2)")
+                        .HasColumnName("ai_extracted_total");
+
+                    b.Property<string>("AiExtractedVendor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("ai_extracted_vendor");
+
+                    b.Property<string>("AiProcessingError")
+                        .HasColumnType("text")
+                        .HasColumnName("ai_processing_error");
+
+                    b.Property<string>("Extension")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("extension");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("file_path");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("uploaded_at");
+
+                    b.Property<int>("VoucherReportId")
+                        .HasColumnType("integer")
+                        .HasColumnName("voucher_report_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VoucherReportId")
+                        .HasDatabaseName("ix_voucher_images_report_id");
+
+                    b.ToTable("voucher_images", (string)null);
+                });
+
+            modelBuilder.Entity("EMCYA.Domain.Entities.VoucherReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("integer")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("ExcelFilePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("excel_file_path");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer")
+                        .HasColumnName("month");
+
+                    b.Property<string>("N8nResponseData")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("n8n_response_data");
+
+                    b.Property<bool>("N8nWebhookTriggered")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("n8n_webhook_triggered");
+
+                    b.Property<DateTime?>("ProcessingCompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processing_completed_at");
+
+                    b.Property<DateTime?>("ProcessingStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processing_started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("Nuevo")
+                        .HasColumnName("status");
+
+                    b.Property<decimal?>("TotalAmount")
+                        .HasColumnType("numeric(15,2)")
+                        .HasColumnName("total_amount");
+
+                    b.Property<int>("TotalImagesProcessed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("total_images_processed");
+
+                    b.Property<int>("TotalImagesUploaded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("total_images_uploaded");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_voucher_reports_status");
+
+                    b.HasIndex("ClientId", "Year", "Month")
+                        .HasDatabaseName("ix_voucher_reports_client_id_year_month");
+
+                    b.ToTable("voucher_reports", (string)null);
+                });
+
             modelBuilder.Entity("EMCYA.Domain.Entities.ArcaAccess", b =>
                 {
                     b.HasOne("EMCYA.Domain.Entities.Client", "Client")
@@ -339,6 +699,39 @@ namespace EMCYA.Infrastructure.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("EMCYA.Domain.Entities.ClientEmail", b =>
+                {
+                    b.HasOne("EMCYA.Domain.Entities.Client", "Client")
+                        .WithMany("ClientEmails")
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("EMCYA.Domain.Entities.Report", b =>
+                {
+                    b.HasOne("EMCYA.Domain.Entities.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("EMCYA.Domain.Entities.ReportFile", b =>
+                {
+                    b.HasOne("EMCYA.Domain.Entities.Report", "Report")
+                        .WithMany("Files")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Report");
+                });
+
             modelBuilder.Entity("EMCYA.Domain.Entities.User", b =>
                 {
                     b.HasOne("EMCYA.Domain.Entities.Role", "Role")
@@ -350,6 +743,28 @@ namespace EMCYA.Infrastructure.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("EMCYA.Domain.Entities.VoucherImage", b =>
+                {
+                    b.HasOne("EMCYA.Domain.Entities.VoucherReport", "VoucherReport")
+                        .WithMany("Images")
+                        .HasForeignKey("VoucherReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("VoucherReport");
+                });
+
+            modelBuilder.Entity("EMCYA.Domain.Entities.VoucherReport", b =>
+                {
+                    b.HasOne("EMCYA.Domain.Entities.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+                });
+
             modelBuilder.Entity("EMCYA.Domain.Entities.City", b =>
                 {
                     b.Navigation("Clients");
@@ -358,6 +773,8 @@ namespace EMCYA.Infrastructure.Migrations
             modelBuilder.Entity("EMCYA.Domain.Entities.Client", b =>
                 {
                     b.Navigation("ArcaAccesses");
+
+                    b.Navigation("ClientEmails");
                 });
 
             modelBuilder.Entity("EMCYA.Domain.Entities.Province", b =>
@@ -365,9 +782,19 @@ namespace EMCYA.Infrastructure.Migrations
                     b.Navigation("Cities");
                 });
 
+            modelBuilder.Entity("EMCYA.Domain.Entities.Report", b =>
+                {
+                    b.Navigation("Files");
+                });
+
             modelBuilder.Entity("EMCYA.Domain.Entities.Role", b =>
                 {
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("EMCYA.Domain.Entities.VoucherReport", b =>
+                {
+                    b.Navigation("Images");
                 });
 #pragma warning restore 612, 618
         }

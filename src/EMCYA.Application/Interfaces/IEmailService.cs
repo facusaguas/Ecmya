@@ -16,6 +16,7 @@ public interface IEmailService
     /// Sends validation report email to client with attachments
     /// </summary>
     /// <param name="reportId">Report ID</param>
+    /// <param name="ccEmails">Optional list of CC email addresses</param>
     /// <returns>Success status and error message if any</returns>
-    Task<(bool Success, string? ErrorMessage)> SendReportValidationEmailAsync(int reportId);
+    Task<(bool Success, string? ErrorMessage)> SendReportValidationEmailAsync(int reportId, List<string>? ccEmails = null);
 }
