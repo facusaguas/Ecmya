@@ -1,0 +1,351 @@
+{
+  "name": "EMCYA - Procesamiento de Comprobantes",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "emcya-voucher-processing",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook - Recibir Imágenes",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "emcya-voucher-processing"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extraer el array de imágenes del body\nconst body = $input.item.json.body;\n\n// El array images viene en body.images\nconst images = body.images || [];\n\n// Guardar también los datos del reporte para usar después\nconst reportId = body.reportId;\nconst callbackUrl = body.callbackUrl;\nconst baseUrl = body.baseUrl;\n\n// Retornar cada imagen como un item separado\nreturn images.map(image => ({\n  json: {\n    imageId: image.imageId,\n    imageUrl: image.imageUrl,\n    fileName: image.fileName,\n    reportId: reportId,\n    callbackUrl: callbackUrl,\n    baseUrl: baseUrl\n  }\n}));"
+      },
+      "id": "code-extract-images",
+      "name": "Code - Extraer Array de Imágenes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "split-in-batches",
+      "name": "Loop - Procesar Cada Imagen",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.imageUrl }}",
+        "authentication": "none",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "http-download-image",
+      "name": "HTTP - Descargar Imagen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro-vision:generateContent?key=YOUR_GEMINI_API_KEY_HERE",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [\n      {\n        \"text\": \"Analiza este voucher/comprobante de tarjeta de crédito y extrae TODA la siguiente información:\\n\\n1. **Fecha de Voucher**: La fecha de la transacción (formato DD/MM/YYYY)\\n2. **Punto de Venta**: Nombre del comercio/negocio donde se realizó la compra\\n3. **Punto de Venta Cliente**: Código o identificador del punto de venta del cliente\\n4. **Saldo de Cliente**: Monto total de la transacción (solo número, sin símbolo $)\\n5. **Número de Lote**: Número de lote de la transacción (batch number)\\n6. **Cantidad de Cupones**: Cantidad de cupones procesados en este lote (número entero)\\n\\nResponde ÚNICAMENTE en formato JSON con esta estructura EXACTA:\\n{\\n  \\\"fecha_voucher\\\": \\\"DD/MM/YYYY\\\",\\n  \\\"punto_venta\\\": \\\"nombre del comercio\\\",\\n  \\\"punto_venta_cliente\\\": \\\"código del POS\\\",\\n  \\\"saldo_cliente\\\": \\\"monto sin $\\\",\\n  \\\"numero_lote\\\": \\\"número de lote\\\",\\n  \\\"cantidad_cupones\\\": \\\"número\\\"\\n}\\n\\nIMPORTANTE:\\n- Si NO encuentras algún dato, usa el texto \\\"N/A\\\" para ese campo\\n- La fecha DEBE estar en formato DD/MM/YYYY\\n- El saldo debe ser solo números y punto decimal (sin $, sin comas)\\n- NO incluyas texto adicional fuera del JSON\\n- NO inventes datos que no estén en el documento\\n- Asegúrate de devolver TODOS los 6 campos en el JSON\"\n      },\n      {\n        \"inline_data\": {\n          \"mime_type\": \"{{ $binary.data.mimeType }}\",\n          \"data\": \"{{ $binary.data.data }}\"\n        }\n      }\n    ]\n  }]\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "gemini-vision",
+      "name": "Gemini Vision - Extraer Datos Voucher",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parsear respuesta de Google Gemini Vision\nconst inputItem = $input.item;\nconst geminiResponse = inputItem.json;\n\n// Estructura por defecto con todos los campos\nlet extractedData = {\n  fecha_voucher: 'N/A',\n  punto_venta: 'N/A',\n  punto_venta_cliente: 'N/A',\n  saldo_cliente: 'N/A',\n  numero_lote: 'N/A',\n  cantidad_cupones: 'N/A'\n};\n\ntry {\n  // Gemini retorna: { candidates: [{ content: { parts: [{ text: \"...\" }] } }] }\n  const textContent = geminiResponse.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\n  \n  // Limpiar el texto (puede venir con ```json o markdown)\n  let cleanText = textContent.trim();\n  if (cleanText.startsWith('```json')) {\n    cleanText = cleanText.replace(/```json\\n?/g, '').replace(/```\\n?/g, '');\n  } else if (cleanText.startsWith('```')) {\n    cleanText = cleanText.replace(/```\\n?/g, '');\n  }\n  \n  // Intentar parsear JSON\n  const parsed = JSON.parse(cleanText);\n  extractedData = {\n    fecha_voucher: parsed.fecha_voucher || 'N/A',\n    punto_venta: parsed.punto_venta || 'N/A',\n    punto_venta_cliente: parsed.punto_venta_cliente || 'N/A',\n    saldo_cliente: parsed.saldo_cliente || 'N/A',\n    numero_lote: parsed.numero_lote || 'N/A',\n    cantidad_cupones: parsed.cantidad_cupones || 'N/A'\n  };\n} catch (e) {\n  console.error('Error parsing Gemini response:', e);\n  console.error('Raw response:', JSON.stringify(geminiResponse));\n}\n\n// Validar y normalizar fecha DD/MM/YYYY\nif (extractedData.fecha_voucher !== 'N/A') {\n  const dateRegex = /^\\d{2}\\/\\d{2}\\/\\d{4}$/;\n  if (!dateRegex.test(extractedData.fecha_voucher)) {\n    try {\n      const date = new Date(extractedData.fecha_voucher);\n      if (!isNaN(date.getTime())) {\n        const day = String(date.getDate()).padStart(2, '0');\n        const month = String(date.getMonth() + 1).padStart(2, '0');\n        const year = date.getFullYear();\n        extractedData.fecha_voucher = `${day}/${month}/${year}`;\n      }\n    } catch (e) {\n      extractedData.fecha_voucher = 'N/A';\n    }\n  }\n}\n\n// Limpiar saldo (remover $, comas, espacios)\nif (extractedData.saldo_cliente !== 'N/A') {\n  extractedData.saldo_cliente = extractedData.saldo_cliente\n    .toString()\n    .replace(/[$,\\s]/g, '')\n    .trim();\n  if (isNaN(parseFloat(extractedData.saldo_cliente))) {\n    extractedData.saldo_cliente = 'N/A';\n  }\n}\n\nreturn {\n  json: {\n    imageId: inputItem.json.imageId,\n    imageUrl: inputItem.json.imageUrl,\n    fecha_voucher: extractedData.fecha_voucher,\n    punto_venta: extractedData.punto_venta,\n    punto_venta_cliente: extractedData.punto_venta_cliente,\n    saldo_cliente: extractedData.saldo_cliente,\n    numero_lote: extractedData.numero_lote,\n    cantidad_cupones: extractedData.cantidad_cupones\n  }\n};"
+      },
+      "id": "code-parse-vision",
+      "name": "Code - Parsear Resultado Vision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "aggregate",
+      "name": "Aggregate - Consolidar Resultados",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [1450, 300]
+    },
+    {
+      "parameters": {
+        "operation": "fromArray",
+        "fileFormat": "xlsx",
+        "options": {
+          "sheetName": "Comprobantes",
+          "headerRow": true
+        }
+      },
+      "id": "spreadsheet-file",
+      "name": "Excel - Generar Archivo",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 2,
+      "position": [1650, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Preparar datos para Excel con todas las columnas del voucher\nconst items = $input.all();\n\nconst excelData = items.map(item => ({\n  'Fecha de Voucher': item.json.fecha_voucher || 'N/A',\n  'Punto de Venta': item.json.punto_venta || 'N/A',\n  'Punto de Venta Cliente': item.json.punto_venta_cliente || 'N/A',\n  'Saldo de Cliente': item.json.saldo_cliente || 'N/A',\n  'Número de Lote': item.json.numero_lote || 'N/A',\n  'Cantidad de Cupones': item.json.cantidad_cupones || 'N/A'\n}));\n\nreturn excelData.map(row => ({ json: row }));"
+      },
+      "id": "code-prepare-excel",
+      "name": "Code - Preparar Datos Excel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1450, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $node['Webhook - Recibir Imágenes'].json.body.callbackUrl }}",
+        "authentication": "none",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "success",
+              "value": "=true"
+            },
+            {
+              "name": "excelUrl",
+              "value": "={{ $json.excelUrl }}"
+            },
+            {
+              "name": "errorMessage",
+              "value": "="
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "http-callback-success",
+      "name": "HTTP - Callback Éxito",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2050, 300]
+    },
+    {
+      "parameters": {
+        "mode": "respondToWebhook",
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"message\": \"Procesamiento iniciado\" } }}"
+      },
+      "id": "respond-webhook",
+      "name": "Respond - Webhook Inicial",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [450, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Guardar archivo Excel y generar URL pública\nconst inputItem = $input.item;\nconst binaryData = inputItem.binary?.data;\n\nif (!binaryData) {\n  throw new Error('No se generó el archivo Excel');\n}\n\n// Generar nombre único para el archivo\nconst timestamp = new Date().getTime();\nconst reportId = $node['Webhook - Recibir Imágenes'].json.body.reportId || 'unknown';\nconst fileName = `comprobantes_${reportId}_${timestamp}.xlsx`;\n\n// En un escenario real, aquí subirías el archivo a:\n// - Sistema de archivos del servidor (wwwroot/uploads/vouchers/)\n// - AWS S3\n// - Azure Blob Storage\n// - Google Cloud Storage\n\n// Por ahora, devolvemos una URL simulada\n// NOTA: Debes implementar la lógica de guardado según tu infraestructura\nconst baseUrl = $node['Webhook - Recibir Imágenes'].json.body.baseUrl || 'https://tu-dominio.com';\nconst excelUrl = `${baseUrl}/uploads/vouchers/${fileName}`;\n\nreturn {\n  json: {\n    excelUrl: excelUrl,\n    fileName: fileName,\n    reportId: reportId,\n    timestamp: timestamp\n  },\n  binary: {\n    data: binaryData\n  }\n};"
+      },
+      "id": "code-save-excel",
+      "name": "Code - Guardar Excel",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1850, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $node['Webhook - Recibir Imágenes'].json.body.callbackUrl }}",
+        "authentication": "none",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "success",
+              "value": "=false"
+            },
+            {
+              "name": "excelUrl",
+              "value": "="
+            },
+            {
+              "name": "errorMessage",
+              "value": "={{ $json.error || 'Error desconocido en el procesamiento' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "http-callback-error",
+      "name": "HTTP - Callback Error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1250, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Capturar error\nconst error = $input.item.json.error || $input.item.json.message || 'Error desconocido';\n\nreturn {\n  json: {\n    error: error,\n    timestamp: new Date().toISOString()\n  }\n};"
+      },
+      "id": "code-error-handler",
+      "name": "Code - Capturar Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 500]
+    }
+  ],
+  "connections": {
+    "Webhook - Recibir Imágenes": {
+      "main": [
+        [
+          {
+            "node": "Code - Extraer Array de Imágenes",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond - Webhook Inicial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Extraer Array de Imágenes": {
+      "main": [
+        [
+          {
+            "node": "Loop - Procesar Cada Imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop - Procesar Cada Imagen": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Descargar Imagen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate - Consolidar Resultados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Descargar Imagen": {
+      "main": [
+        [
+          {
+            "node": "Gemini Vision - Extraer Datos Voucher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Vision - Extraer Datos Voucher": {
+      "main": [
+        [
+          {
+            "node": "Code - Parsear Resultado Vision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Parsear Resultado Vision": {
+      "main": [
+        [
+          {
+            "node": "Loop - Procesar Cada Imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate - Consolidar Resultados": {
+      "main": [
+        [
+          {
+            "node": "Code - Preparar Datos Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Preparar Datos Excel": {
+      "main": [
+        [
+          {
+            "node": "Excel - Generar Archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Excel - Generar Archivo": {
+      "main": [
+        [
+          {
+            "node": "Code - Guardar Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Guardar Excel": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Callback Éxito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2026-08-25T00:00:00.000Z",
+  "versionId": "1"
+}

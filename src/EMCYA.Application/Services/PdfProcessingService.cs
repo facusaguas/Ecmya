@@ -510,23 +510,134 @@ public class PdfProcessingService : IPdfProcessingService
     }
 
     /// <summary>
-    /// Extracts all text from a PDF file
+    /// Extracts all text from a PDF file using multiple extraction strategies
     /// </summary>
     private async Task<string> ExtractTextFromPdfAsync(string filePath)
     {
         return await Task.Run(() =>
         {
-            using var pdfReader = new PdfReader(filePath);
-            using var pdfDocument = new PdfDocument(pdfReader);
-            
-            var text = string.Empty;
-            for (int page = 1; page <= pdfDocument.GetNumberOfPages(); page++)
+            try
             {
-                var strategy = new LocationTextExtractionStrategy();
-                text += PdfTextExtractor.GetTextFromPage(pdfDocument.GetPage(page), strategy);
+                using var pdfReader = new PdfReader(filePath);
+                using var pdfDocument = new PdfDocument(pdfReader);
+                
+                var totalPages = pdfDocument.GetNumberOfPages();
+                _logger.LogDebug("PDF has {PageCount} pages. Starting text extraction.", totalPages);
+                
+                var text = new System.Text.StringBuilder();
+                var extractedCharsCount = 0;
+                
+                for (int page = 1; page <= totalPages; page++)
+                {
+                    try
+                    {
+                        var pdfPage = pdfDocument.GetPage(page);
+                        
+                        // Try primary strategy: LocationTextExtractionStrategy (better for structured documents)
+                        string pageText = string.Empty;
+                        try
+                        {
+                            var locationStrategy = new LocationTextExtractionStrategy();
+                            pageText = PdfTextExtractor.GetTextFromPage(pdfPage, locationStrategy);
+                            
+                            if (!string.IsNullOrWhiteSpace(pageText))
+                            {
+                                _logger.LogDebug("Page {Page}: Extracted {Chars} chars using LocationTextExtractionStrategy", 
+                                    page, pageText.Length);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "LocationTextExtractionStrategy failed on page {Page}, trying SimpleTextExtractionStrategy", page);
+                        }
+                        
+                        // Fallback to SimpleTextExtractionStrategy if LocationTextExtractionStrategy didn't work
+                        if (string.IsNullOrWhiteSpace(pageText))
+                        {
+                            try
+                            {
+                                var simpleStrategy = new SimpleTextExtractionStrategy();
+                                pageText = PdfTextExtractor.GetTextFromPage(pdfPage, simpleStrategy);
+                                
+                                if (!string.IsNullOrWhiteSpace(pageText))
+                                {
+                                    _logger.LogDebug("Page {Page}: Extracted {Chars} chars using SimpleTextExtractionStrategy", 
+                                        page, pageText.Length);
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogWarning(ex, "SimpleTextExtractionStrategy also failed on page {Page}", page);
+                            }
+                        }
+                        
+                        // Final attempt: try without any strategy (default extraction)
+                        if (string.IsNullOrWhiteSpace(pageText))
+                        {
+                            try
+                            {
+                                pageText = PdfTextExtractor.GetTextFromPage(pdfPage);
+                                
+                                if (!string.IsNullOrWhiteSpace(pageText))
+                                {
+                                    _logger.LogDebug("Page {Page}: Extracted {Chars} chars using default extraction", 
+                                        page, pageText.Length);
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogWarning(ex, "Default extraction also failed on page {Page}", page);
+                            }
+                        }
+                        
+                        if (string.IsNullOrWhiteSpace(pageText))
+                        {
+                            _logger.LogWarning("Page {Page}: No text could be extracted. This might be a scanned image or encrypted PDF.", page);
+                        }
+                        else
+                        {
+                            text.AppendLine(pageText);
+                            extractedCharsCount += pageText.Length;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error extracting text from page {Page} of PDF: {FilePath}", page, filePath);
+                    }
+                }
+                
+                var finalText = text.ToString();
+                
+                if (string.IsNullOrWhiteSpace(finalText))
+                {
+                    _logger.LogWarning(
+                        "No text extracted from PDF: {FilePath}. This could mean: " +
+                        "1) PDF is a scanned image (requires OCR), " +
+                        "2) PDF is encrypted/protected, " +
+                        "3) PDF uses non-standard encoding, " +
+                        "4) PDF is corrupted.", 
+                        filePath);
+                }
+                else
+                {
+                    _logger.LogInformation(
+                        "Successfully extracted {CharCount} characters from {PageCount} pages of PDF: {FilePath}", 
+                        extractedCharsCount, 
+                        totalPages, 
+                        Path.GetFileName(filePath));
+                    
+                    // Log first 500 characters for debugging
+                    var preview = finalText.Length > 500 ? finalText.Substring(0, 500) + "..." : finalText;
+                    _logger.LogDebug("Extracted text preview: {Preview}", preview);
+                }
+                
+                return finalText;
             }
-
-            return text;
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Critical error opening or reading PDF: {FilePath}. The file might be corrupted or in an unsupported format.", filePath);
+                return string.Empty;
+            }
         });
     }
 

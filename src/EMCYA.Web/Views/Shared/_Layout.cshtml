@@ -136,8 +136,19 @@
                 <div id="sidebar-menu" class="sidebar-menu">
                     <ul>
                         <li class="menu-title m-0"><h6>Informes</h6></li>
-                        <li>
-                            <a asp-controller="Home" asp-action="Index"><i class="fe fe-grid"></i> <span>Impuestos</span></a>
+                        <li class="submenu">
+                            <a href="javascript:void(0);">
+                                <i class="fe fe-file-text"></i>
+                                <span>Impuestos</span>
+                                <span class="menu-arrow"><i class="fe fe-chevron-right"></i></span>
+                            </a>
+                            <ul>
+                                <li>
+                                    <a asp-controller="Comprobantes" asp-action="Index" class="@(ViewData["ActiveMenu"]?.ToString() == "Comprobantes" ? "active" : "")">
+                                        <i class="fe fe-cpu"></i> Comprobantes
+                                    </a>
+                                </li>
+                            </ul>
                         </li>
                         <li class="submenu">
                             <a href="javascript:void(0);">

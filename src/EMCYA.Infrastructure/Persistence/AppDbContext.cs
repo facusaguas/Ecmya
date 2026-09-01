@@ -15,6 +15,8 @@ public class AppDbContext : DbContext
     public DbSet<ArcaAccess> ArcaAccesses => Set<ArcaAccess>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<ReportFile> ReportFiles => Set<ReportFile>();
+    public DbSet<VoucherReport> VoucherReports => Set<VoucherReport>();
+    public DbSet<VoucherImage> VoucherImages => Set<VoucherImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
