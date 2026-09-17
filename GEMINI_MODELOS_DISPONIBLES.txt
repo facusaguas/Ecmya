@@ -1,0 +1,153 @@
+═══════════════════════════════════════════════════════════════════════════════
+MODELOS GEMINI DISPONIBLES EN TU CUENTA
+═══════════════════════════════════════════════════════════════════════════════
+
+Basado en la respuesta de tu API, estos son los modelos que puedes usar:
+
+═══════════════════════════════════════════════════════════════════════════════
+RECOMENDADOS PARA COMPROBANTES (ordenados por recomendación)
+═══════════════════════════════════════════════════════════════════════════════
+
+1. gemini-3.6-flash ⭐⭐⭐⭐⭐
+   URL: https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent
+   
+   ✓ Balance perfecto velocidad/costo/precisión
+   ✓ Multimodal (texto + imágenes)
+   ✓ 1M tokens entrada, 65K salida
+   ✓ Soporta generateContent
+   ✓ GRATIS tier gratuito
+   ✓ RECOMENDADO POR GOOGLE (reemplaza a 2.5)
+   
+   MEJOR PARA: Procesamiento general de comprobantes (USA ESTE)
+
+2. gemini-3.7-flash ⭐⭐⭐⭐⭐
+   URL: https://generativelanguage.googleapis.com/v1/models/gemini-3.7-flash:generateContent
+   
+   ✓ Versión más reciente (Agosto 2026)
+   ✓ Características mejoradas
+   ✓ 1M tokens entrada
+   
+   MEJOR PARA: Si quieres las últimas mejoras
+
+3. gemini-3.8-flash ⭐⭐⭐⭐
+   URL: https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent
+   
+   ✓ Modelo experimental
+   ✓ Últimas características
+   
+   MEJOR PARA: Testing de nuevas funcionalidades
+
+4. gemini-3.5-flash-lite ⭐⭐⭐⭐
+   URL: https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent
+   
+   ✓ MÁS RÁPIDO y económico
+   ✓ 1M tokens entrada
+   ✓ Ideal para alto volumen
+   
+   MEJOR PARA: Muchos comprobantes, presupuesto limitado
+
+═══════════════════════════════════════════════════════════════════════════════
+MODELOS ESPECIALIZADOS
+═══════════════════════════════════════════════════════════════════════════════
+
+gemini-2.5-flash-image
+   URL: https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash-image:generateContent
+   ✓ Especializado en imágenes
+   ✓ 32K tokens entrada/salida
+   
+gemini-3-pro-image
+   URL: https://generativelanguage.googleapis.com/v1/models/gemini-3-pro-image:generateContent
+   ✓ Mayor calidad imagen
+   ✓ 131K tokens entrada
+
+gemini-3.1-flash-image
+   URL: https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-image:generateContent
+   ✓ Versión 3.1 optimizada
+
+═══════════════════════════════════════════════════════════════════════════════
+COMPARACIÓN RÁPIDA
+═══════════════════════════════════════════════════════════════════════════════
+
+VELOCIDAD:     3.5-flash-lite > 3.6-flash > 3.7-flash > 3.8-flash
+COSTO:         3.5-flash-lite < 3.6-flash < 3.7-flash
+PRECISIÓN:     3.7-flash > 3.6-flash > 3.8-flash > 3.5-flash-lite
+RECOMENDADO:   3.6-flash (mejor balance y recomendado por Google)
+
+═══════════════════════════════════════════════════════════════════════════════
+CÓMO CAMBIAR DE MODELO EN N8N
+═══════════════════════════════════════════════════════════════════════════════
+
+En el nodo "Gemini - Extraer Datos", solo cambia la URL:
+
+ACTUAL (recomendado):
+https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent
+
+SI QUIERES MÁS VELOCIDAD/MENOR COSTO:
+https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent
+
+SI QUIERES LAS ÚLTIMAS CARACTERÍSTICAS:
+https://generativelanguage.googleapis.com/v1/models/gemini-3.7-flash:generateContent
+
+SI QUIERES EXPERIMENTAR:
+https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent
+
+═══════════════════════════════════════════════════════════════════════════════
+TEST RÁPIDO DE CADA MODELO
+═══════════════════════════════════════════════════════════════════════════════
+
+Para probar gemini-3.6-flash:
+
+curl -X POST \
+  "https://generativelanguage.googleapis.com/v1/models/gemini-3.6-flash:generateContent?key=TU_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{
+      "parts": [{"text": "Di hola y el número 123"}]
+    }]
+  }'
+
+Si responde correctamente, el modelo funciona.
+
+═══════════════════════════════════════════════════════════════════════════════
+COSTOS ESTIMADOS (según documentación de Google)
+═══════════════════════════════════════════════════════════════════════════════
+
+TIER GRATUITO (todos los modelos):
+- 15 requests por minuto
+- 1,500 requests por día
+- 1 millón de requests por mes
+
+ESTO SIGNIFICA:
+- 1,500 comprobantes por día GRATIS
+- 45,000 comprobantes por mes GRATIS
+
+Si excedes el tier gratuito:
+- gemini-3.5-flash-lite: ~$0.001 por comprobante
+- gemini-3.6-flash: ~$0.002 por comprobante  
+- gemini-3.7-flash: ~$0.003 por comprobante
+
+(Valores aproximados, pueden variar)
+
+═══════════════════════════════════════════════════════════════════════════════
+RECOMENDACIÓN FINAL
+═══════════════════════════════════════════════════════════════════════════════
+
+USA: gemini-3.6-flash
+
+ES EL MODELO RECOMENDADO POR GOOGLE PORQUE:
+✓ Reemplaza oficialmente a gemini-2.5-flash
+✓ Velocidad de procesamiento mejorada
+✓ Costo optimizado (tier gratuito generoso)
+✓ Precisión de extracción superior
+✓ Estabilidad garantizada
+✓ Soporte a largo plazo
+
+El archivo n8n-workflow-voucher-ai-extraction-GEMINI.json ya está
+configurado con este modelo.
+
+Solo necesitas:
+1. Importar el workflow
+2. Configurar tu API key
+3. Probar
+
+¡Listo!

@@ -557,4 +557,295 @@ public class ExcelProcessingService : IExcelProcessingService
 
         return null;
     }
+
+    public async Task<(int? month, int? year)?> ExtractPeriodFromExcelAsync(string filePath)
+    {
+        return await Task.Run(() =>
+        {
+            try
+            {
+                _logger.LogInformation("Extracting period from Excel file: {FilePath}", filePath);
+
+                if (!File.Exists(filePath))
+                {
+                    _logger.LogWarning("Excel file not found: {FilePath}", filePath);
+                    return null;
+                }
+
+                ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                using var package = new ExcelPackage(new FileInfo(filePath));
+
+                // Try to find period in all worksheets
+                foreach (var worksheet in package.Workbook.Worksheets)
+                {
+                    _logger.LogDebug("Searching for period in worksheet: {WorksheetName}", worksheet.Name);
+
+                    var maxRow = Math.Min(worksheet.Dimension?.End.Row ?? 50, 50); // Check first 50 rows
+                    var maxCol = Math.Min(worksheet.Dimension?.End.Column ?? 20, 20); // Check first 20 columns
+
+                    for (int row = 1; row <= maxRow; row++)
+                    {
+                        for (int col = 1; col <= maxCol; col++)
+                        {
+                            var cell = worksheet.Cells[row, col];
+                            var cellValue = cell.Text?.Trim();
+
+                            if (string.IsNullOrEmpty(cellValue))
+                                continue;
+
+                            // Look for period labels
+                            if (Regex.IsMatch(cellValue, @"Per[ií]odo|Periodo|Period|Fecha|Date|Mes|Month", RegexOptions.IgnoreCase))
+                            {
+                                // Check adjacent cells (right, below, two cells right)
+                                var adjacentCells = new[]
+                                {
+                                    worksheet.Cells[row, col + 1].Text?.Trim(),
+                                    worksheet.Cells[row + 1, col].Text?.Trim(),
+                                    worksheet.Cells[row, col + 2].Text?.Trim()
+                                };
+
+                                foreach (var adjacentValue in adjacentCells)
+                                {
+                                    if (string.IsNullOrEmpty(adjacentValue))
+                                        continue;
+
+                                    var period = ExtractAndValidatePeriod(adjacentValue);
+                                    if (period.HasValue)
+                                    {
+                                        _logger.LogInformation(
+                                            "Found period in Excel: {Month}/{Year} at row {Row}, col {Col}", 
+                                            period.Value.month, period.Value.year, row, col);
+                                        return period;
+                                    }
+                                }
+                            }
+
+                            // Check if the cell itself contains a period
+                            var periodInCell = ExtractAndValidatePeriod(cellValue);
+                            if (periodInCell.HasValue)
+                            {
+                                _logger.LogInformation(
+                                    "Found period in Excel: {Month}/{Year} at row {Row}, col {Col}", 
+                                    periodInCell.Value.month, periodInCell.Value.year, row, col);
+                                return periodInCell;
+                            }
+
+                            // Check if cell contains a DateTime value
+                            if (cell.Value is DateTime dateValue)
+                            {
+                                _logger.LogInformation(
+                                    "Found period from DateTime in Excel: {Month}/{Year} at row {Row}, col {Col}", 
+                                    dateValue.Month, dateValue.Year, row, col);
+                                return (dateValue.Month, dateValue.Year);
+                            }
+                        }
+                    }
+                }
+
+                _logger.LogWarning("Could not extract period from Excel file: {FilePath}", Path.GetFileName(filePath));
+                return null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error extracting period from Excel file: {FilePath}", filePath);
+                return null;
+            }
+        });
+    }
+
+    /// <summary>
+    /// Extracts and validates a period from a string
+    /// </summary>
+    private (int month, int year)? ExtractAndValidatePeriod(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return null;
+
+        // PRIORITY 1: Check for F621 format FIRST
+        // Strategy: In F621 files, the correct period appears in the first 500 characters (header section)
+        // Look for pattern: standalone "M YYYY" or "MM YYYY" (e.g., "7 2026" or "07 2026")
+        
+        // Extract first 500 chars to focus on header section only
+        var headerText = text.Length > 500 ? text.Substring(0, 500) : text;
+        
+        // Pattern: Single or double digit month followed by 4-digit year (standalone)
+        var f621Pattern = @"(?:^|\s)(\d{1,2})[\s\r\n]+(\d{4})(?:\s|$)";
+        var f621Matches = Regex.Matches(headerText, f621Pattern, RegexOptions.Multiline);
+        
+        foreach (Match f621Match in f621Matches)
+        {
+            if (int.TryParse(f621Match.Groups[1].Value, out var f621Month) && 
+                int.TryParse(f621Match.Groups[2].Value, out var f621Year) &&
+                f621Month >= 1 && f621Month <= 12 && 
+                f621Year >= 2000 && f621Year <= 2100)
+            {
+                _logger.LogInformation(
+                    "✓ Extracted period from Excel using F621 header pattern: {Month}/{Year} (in first 500 chars)", 
+                    f621Month, f621Year);
+                return (f621Month, f621Year);
+            }
+        }
+
+        // PRIORITY 2: SOIPA specific format - Table structure with headers and values in cells below
+        // Structure: Table with headers "Mes Liquidado" | "Año" | other columns
+        //            and values in next row: "JULIO" | "2026" | other values
+        // The pattern needs to be flexible as Excel text extraction may concatenate cells differently
+        
+        // Try pattern 1: Headers and values with flexible spacing/separators
+        var soipaPattern1 = @"Mes\s+Liquidado[\s\|\r\n]+(?:[^\r\n]*?)[\s\|\r\n]*A[ñn]o[\s\|\r\n]+([A-Za-zÁÉÍÓÚáéíóú]+)[\s\|\r\n\|]+(?:[^\r\n]*?)[\s\|\r\n]*(\d{4})";
+        var soipaMatch1 = Regex.Match(text, soipaPattern1, RegexOptions.IgnoreCase);
+        
+        if (soipaMatch1.Success)
+        {
+            var monthName = soipaMatch1.Groups[1].Value;
+            var soipaMonth = ConvertMonthNameToNumber(monthName);
+            
+            if (soipaMonth.HasValue && int.TryParse(soipaMatch1.Groups[2].Value, out var soipaYear) &&
+                soipaYear >= 2000 && soipaYear <= 2100)
+            {
+                _logger.LogInformation(
+                    "✓ Extracted period from Excel using SOIPA table pattern (flexible): {Month}/{Year}. Month name: '{MonthName}'", 
+                    soipaMonth.Value, soipaYear, monthName);
+                return (soipaMonth.Value, soipaYear);
+            }
+        }
+        
+        // Try pattern 2: Simpler - just look for month name near "Mes Liquidado" and year near "Año"
+        var mesLiquidadoIndex = text.IndexOf("Mes Liquidado", StringComparison.OrdinalIgnoreCase);
+        var anioIndex = text.IndexOf("Año", StringComparison.OrdinalIgnoreCase);
+        
+        if (mesLiquidadoIndex >= 0 && anioIndex >= 0)
+        {
+            // Extract text after "Mes Liquidado" (next 100 chars)
+            var textAfterMes = text.Substring(mesLiquidadoIndex + 13, Math.Min(100, text.Length - mesLiquidadoIndex - 13));
+            var monthPattern = @"\b(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre|ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)\b";
+            var monthMatch = Regex.Match(textAfterMes, monthPattern);
+            
+            // Extract text after "Año" (next 50 chars)
+            var textAfterAnio = text.Substring(anioIndex + 3, Math.Min(50, text.Length - anioIndex - 3));
+            var yearPattern = @"\b(\d{4})\b";
+            var yearMatch = Regex.Match(textAfterAnio, yearPattern);
+            
+            if (monthMatch.Success && yearMatch.Success)
+            {
+                var monthName = monthMatch.Groups[1].Value;
+                var soipaMonth = ConvertMonthNameToNumber(monthName);
+                
+                if (soipaMonth.HasValue && int.TryParse(yearMatch.Groups[1].Value, out var soipaYear) &&
+                    soipaYear >= 2000 && soipaYear <= 2100)
+                {
+                    _logger.LogInformation(
+                        "✓ Extracted period from Excel using SOIPA positional search: {Month}/{Year}. Month name: '{MonthName}'", 
+                        soipaMonth.Value, soipaYear, monthName);
+                    return (soipaMonth.Value, soipaYear);
+                }
+            }
+        }
+
+        // PRIORITY 3: Other format-specific patterns
+        var periodPatterns = new[]
+        {
+            // F621-ACUSE specific format: "Período 202607" (YYYYMM compact with label)
+            @"Per[ií]odo[\s:]+(\d{4})(\d{2})",
+            // UTHGRA specific format: "Mes: Julio / Año: 2026"
+            @"Mes:\s*(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre|January|February|March|April|May|June|July|August|September|October|November|December)\s*/\s*A[ñn]o:\s*(\d{4})",
+            // MM/YYYY or MM-YYYY
+            @"(\d{1,2})[-/](\d{4})",
+            // YYYY/MM or YYYY-MM
+            @"(\d{4})[-/](\d{1,2})",
+            // YYYYMM compact (standalone, no label)
+            @"\b(20\d{2})(0[1-9]|1[0-2])\b",
+            // Month name + Year (mixed case)
+            @"(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre|January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})"
+        };
+
+        foreach (var pattern in periodPatterns)
+        {
+            var match = Regex.Match(text, pattern, RegexOptions.IgnoreCase);
+            if (match.Success)
+            {
+                int? month = null;
+                int? year = null;
+
+                // Handle month name patterns
+                if (!int.TryParse(match.Groups[1].Value, out _))
+                {
+                    var monthName = match.Groups[1].Value;
+                    month = ConvertMonthNameToNumber(monthName);
+                    if (int.TryParse(match.Groups[2].Value, out var y))
+                    {
+                        year = y;
+                    }
+                }
+                // Handle numeric patterns
+                else
+                {
+                    var group1 = match.Groups[1].Value;
+                    var group2 = match.Groups[2].Value;
+
+                    // F621-ACUSE format: "Período 202607" - Year and Month captured separately
+                    if (group1.Length == 4 && group2.Length == 2)
+                    {
+                        if (int.TryParse(group1, out var y) && int.TryParse(group2, out var m) &&
+                            y >= 2000 && y <= 2100 && m >= 1 && m <= 12)
+                        {
+                            year = y;
+                            month = m;
+                        }
+                    }
+                    else if (group1.Length == 4) // YYYY/MM or YYYYMM
+                    {
+                        if (int.TryParse(group1, out var y) && int.TryParse(group2, out var m))
+                        {
+                            year = y;
+                            month = m;
+                        }
+                    }
+                    else // MM/YYYY
+                    {
+                        if (int.TryParse(group1, out var m) && int.TryParse(group2, out var y))
+                        {
+                            month = m;
+                            year = y;
+                        }
+                    }
+                }
+
+                // Validate month and year
+                if (month.HasValue && year.HasValue && 
+                    month.Value >= 1 && month.Value <= 12 && 
+                    year.Value >= 2000 && year.Value <= 2100)
+                {
+                    return (month.Value, year.Value);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Converts month name (Spanish or English) to month number
+    /// </summary>
+    private int? ConvertMonthNameToNumber(string monthName)
+    {
+        var monthMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Enero", 1 }, { "January", 1 },
+            { "Febrero", 2 }, { "February", 2 },
+            { "Marzo", 3 }, { "March", 3 },
+            { "Abril", 4 }, { "April", 4 },
+            { "Mayo", 5 }, { "May", 5 },
+            { "Junio", 6 }, { "June", 6 },
+            { "Julio", 7 }, { "July", 7 },
+            { "Agosto", 8 }, { "August", 8 },
+            { "Septiembre", 9 }, { "September", 9 }, { "Setiembre", 9 },
+            { "Octubre", 10 }, { "October", 10 },
+            { "Noviembre", 11 }, { "November", 11 },
+            { "Diciembre", 12 }, { "December", 12 }
+        };
+
+        return monthMap.TryGetValue(monthName, out var month) ? month : null;
+    }
 }

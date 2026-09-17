@@ -28,10 +28,12 @@ public class VoucherReportConfiguration : IEntityTypeConfiguration<VoucherReport
         
         builder.Property(vr => vr.CreatedAt)
             .HasColumnName("created_at")
+            .HasColumnType("timestamp with time zone")
             .IsRequired();
         
         builder.Property(vr => vr.UpdatedAt)
-            .HasColumnName("updated_at");
+            .HasColumnName("updated_at")
+            .HasColumnType("timestamp with time zone");
         
         builder.Property(vr => vr.Status)
             .HasColumnName("status")
@@ -53,10 +55,12 @@ public class VoucherReportConfiguration : IEntityTypeConfiguration<VoucherReport
             .HasDefaultValue(0);
         
         builder.Property(vr => vr.ProcessingStartedAt)
-            .HasColumnName("processing_started_at");
+            .HasColumnName("processing_started_at")
+            .HasColumnType("timestamp with time zone");
         
         builder.Property(vr => vr.ProcessingCompletedAt)
-            .HasColumnName("processing_completed_at");
+            .HasColumnName("processing_completed_at")
+            .HasColumnType("timestamp with time zone");
         
         // Resultado del procesamiento
         builder.Property(vr => vr.ExcelFilePath)

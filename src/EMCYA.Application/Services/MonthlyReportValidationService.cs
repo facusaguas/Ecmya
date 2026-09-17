@@ -66,7 +66,30 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
             // Find PDF and Excel files
             var filesPaths = await GetReportFilesAsync(report);
 
-            // FIRST VALIDATION: Check that all documents have the same CUIL
+            // FIRST VALIDATION: Check that all documents have the correct period (month/year)
+            _logger.LogInformation("Starting Period validation for report {ReportId}", reportId);
+            result.PeriodValidation = await ValidatePeriodConsistencyAsync(filesPaths, report.Month, report.Year);
+            
+            if (!result.PeriodValidation.IsValid)
+            {
+                _logger.LogError(
+                    "Period validation failed for report {ReportId}: {ErrorMessage}",
+                    reportId, result.PeriodValidation.ErrorMessage);
+                
+                // Update report status to "Fallido" due to period mismatch
+                report.Status = "Fallido";
+                report.UpdatedAt = DateTime.UtcNow;
+                await _db.SaveChangesAsync();
+                
+                // Return early - no need to continue if periods don't match
+                return result;
+            }
+            
+            _logger.LogInformation(
+                "Period validation passed for report {ReportId}. Period: {Month}/{Year}",
+                reportId, report.Month, report.Year);
+
+            // SECOND VALIDATION: Check that all documents have the same CUIL
             _logger.LogInformation("Starting CUIL validation for report {ReportId}", reportId);
             result.CuilValidation = await ValidateCuilConsistencyAsync(filesPaths);
             
@@ -287,6 +310,143 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
         return comparison;
     }
 
+    private async Task<PeriodValidationDto> ValidatePeriodConsistencyAsync(ReportFilePaths paths, int expectedMonth, int expectedYear)
+    {
+        var validation = new PeriodValidationDto
+        {
+            IsValid = true,
+            ExpectedMonth = expectedMonth,
+            ExpectedYear = expectedYear,
+            ExpectedPeriod = $"{expectedMonth:D2}/{expectedYear}"
+        };
+
+        try
+        {
+            // Get ALL files from paths (excluding AUT-, Proyeccion, and SOIPA files)
+            var allFilesToValidate = new List<(string path, string fileName)>();
+
+            if (!string.IsNullOrEmpty(paths.F931Path))
+                allFilesToValidate.Add((paths.F931Path, Path.GetFileName(paths.F931Path)));
+
+            if (!string.IsNullOrEmpty(paths.SPPath))
+                allFilesToValidate.Add((paths.SPPath, Path.GetFileName(paths.SPPath)));
+
+            // EXCLUDE: Do not validate SOIPA files
+            // if (!string.IsNullOrEmpty(paths.SOIPAExcelPath))
+            //     allFilesToValidate.Add((paths.SOIPAExcelPath, Path.GetFileName(paths.SOIPAExcelPath)));
+
+            if (paths.UTHGRAPaths != null)
+            {
+                foreach (var uthgraPath in paths.UTHGRAPaths)
+                {
+                    allFilesToValidate.Add((uthgraPath, Path.GetFileName(uthgraPath)));
+                }
+            }
+
+            // EXCLUDE: Do not validate AUTONOMOS/AUT- files
+            // if (!string.IsNullOrEmpty(paths.AutonomosPath))
+            //     allFilesToValidate.Add((paths.AutonomosPath, Path.GetFileName(paths.AutonomosPath)));
+
+            // Add any other files that might not be in the main categories
+            // EXCLUDE: Files starting with AUT-, Proyeccion, or SOIPA
+            if (paths.OtherFiles != null)
+            {
+                foreach (var otherFile in paths.OtherFiles)
+                {
+                    var fileName = Path.GetFileName(otherFile).ToUpper();
+                    
+                    // Skip files that start with AUT-, Proyeccion, or SOIPA
+                    if (fileName.StartsWith("AUT-") || 
+                        fileName.StartsWith("PROYECCION") || 
+                        fileName.StartsWith("PROYECCIÓN") ||
+                        fileName.StartsWith("SOIPA"))
+                    {
+                        _logger.LogInformation("Skipping period validation for excluded file: {FileName}", fileName);
+                        continue;
+                    }
+                    
+                    allFilesToValidate.Add((otherFile, Path.GetFileName(otherFile)));
+                }
+            }
+
+            _logger.LogInformation("Validating period for {Count} files (excluded AUT-, Proyeccion, and SOIPA files)", allFilesToValidate.Count);
+
+            // Extract period from each file
+            foreach (var (filePath, fileName) in allFilesToValidate)
+            {
+                (int? month, int? year)? extractedPeriod = null;
+                var extension = Path.GetExtension(filePath).ToLower();
+
+                if (extension == ".pdf")
+                {
+                    extractedPeriod = await _pdfService.ExtractPeriodFromPdfAsync(filePath);
+                }
+                else if (extension == ".xlsx" || extension == ".xls")
+                {
+                    extractedPeriod = await _excelService.ExtractPeriodFromExcelAsync(filePath);
+                }
+
+                var fileValidation = new PeriodFileValidationDto
+                {
+                    FileName = fileName
+                };
+
+                if (extractedPeriod.HasValue)
+                {
+                    fileValidation.ExtractedMonth = extractedPeriod.Value.month;
+                    fileValidation.ExtractedYear = extractedPeriod.Value.year;
+                    fileValidation.ExtractedPeriod = $"{extractedPeriod.Value.month:D2}/{extractedPeriod.Value.year}";
+
+                    // Validate if it matches the expected period
+                    if (extractedPeriod.Value.month == expectedMonth && extractedPeriod.Value.year == expectedYear)
+                    {
+                        fileValidation.Status = "Match";
+                        fileValidation.IsValid = true;
+                        _logger.LogInformation(
+                            "Period matches in file {FileName}: {Month}/{Year}",
+                            fileName, extractedPeriod.Value.month, extractedPeriod.Value.year);
+                    }
+                    else
+                    {
+                        fileValidation.Status = "Mismatch";
+                        fileValidation.IsValid = false;
+                        validation.IsValid = false;
+                        _logger.LogError(
+                            "Period mismatch in file {FileName}: Expected {ExpectedMonth}/{ExpectedYear}, Found {FoundMonth}/{FoundYear}",
+                            fileName, expectedMonth, expectedYear, extractedPeriod.Value.month, extractedPeriod.Value.year);
+                    }
+                }
+                else
+                {
+                    fileValidation.Status = "NotFound";
+                    fileValidation.IsValid = false;
+                    validation.IsValid = false;
+                    _logger.LogWarning("Period not found in file: {FileName}", fileName);
+                }
+
+                validation.FileValidations.Add(fileValidation);
+            }
+
+            if (!validation.IsValid)
+            {
+                var mismatchedFiles = validation.FileValidations
+                    .Where(f => !f.IsValid)
+                    .Select(f => $"{f.FileName} ({f.Status})")
+                    .ToList();
+
+                validation.ErrorMessage = $"Los siguientes archivos no corresponden al período esperado ({validation.ExpectedPeriod}): {string.Join(", ", mismatchedFiles)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during period validation");
+            validation.IsValid = false;
+            validation.ErrorMessage = $"Error al validar períodos: {ex.Message}";
+        }
+
+        return validation;
+    }
+
     private async Task<CuilValidationDto> ValidateCuilConsistencyAsync(ReportFilePaths paths)
     {
         var validation = new CuilValidationDto
@@ -326,19 +486,19 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
                 });
             }
 
-            // Extract CUIL from SOIPA Excel
-            if (!string.IsNullOrEmpty(paths.SOIPAExcelPath))
-            {
-                var cuil = await _excelService.ExtractCuilFromExcelAsync(paths.SOIPAExcelPath);
-                allCuils.Add((Path.GetFileName(paths.SOIPAExcelPath), cuil));
-                validation.FileValidations.Add(new CuilFileValidationDto
-                {
-                    FileName = Path.GetFileName(paths.SOIPAExcelPath),
-                    ExtractedCuil = cuil,
-                    IsValid = !string.IsNullOrEmpty(cuil),
-                    Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
-                });
-            }
+            // EXCLUDE: Do not validate CUIL in SOIPA files
+            // if (!string.IsNullOrEmpty(paths.SOIPAExcelPath))
+            // {
+            //     var cuil = await _excelService.ExtractCuilFromExcelAsync(paths.SOIPAExcelPath);
+            //     allCuils.Add((Path.GetFileName(paths.SOIPAExcelPath), cuil));
+            //     validation.FileValidations.Add(new CuilFileValidationDto
+            //     {
+            //         FileName = Path.GetFileName(paths.SOIPAExcelPath),
+            //         ExtractedCuil = cuil,
+            //         IsValid = !string.IsNullOrEmpty(cuil),
+            //         Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
+            //     });
+            // }
 
             // Extract CUIL from all UTHGRA PDFs
             if (paths.UTHGRAPaths != null)
@@ -357,18 +517,58 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
                 }
             }
 
-            // Extract CUIL from AUTONOMOS PDF
-            if (!string.IsNullOrEmpty(paths.AutonomosPath))
+            // EXCLUDE: Do not validate CUIL in AUTONOMOS/AUT- files
+            // if (!string.IsNullOrEmpty(paths.AutonomosPath))
+            // {
+            //     var cuil = await _pdfService.ExtractCuilFromPdfAsync(paths.AutonomosPath);
+            //     allCuils.Add((Path.GetFileName(paths.AutonomosPath), cuil));
+            //     validation.FileValidations.Add(new CuilFileValidationDto
+            //     {
+            //         FileName = Path.GetFileName(paths.AutonomosPath),
+            //         ExtractedCuil = cuil,
+            //         IsValid = !string.IsNullOrEmpty(cuil),
+            //         Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
+            //     });
+            // }
+
+            // Extract CUIL from other files (EXCLUDE: AUT-, Proyeccion, and SOIPA files)
+            if (paths.OtherFiles != null)
             {
-                var cuil = await _pdfService.ExtractCuilFromPdfAsync(paths.AutonomosPath);
-                allCuils.Add((Path.GetFileName(paths.AutonomosPath), cuil));
-                validation.FileValidations.Add(new CuilFileValidationDto
+                foreach (var otherFile in paths.OtherFiles)
                 {
-                    FileName = Path.GetFileName(paths.AutonomosPath),
-                    ExtractedCuil = cuil,
-                    IsValid = !string.IsNullOrEmpty(cuil),
-                    Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
-                });
+                    var fileName = Path.GetFileName(otherFile).ToUpper();
+                    
+                    // Skip files that start with AUT-, Proyeccion, or SOIPA
+                    if (fileName.StartsWith("AUT-") || 
+                        fileName.StartsWith("PROYECCION") || 
+                        fileName.StartsWith("PROYECCIÓN") ||
+                        fileName.StartsWith("SOIPA"))
+                    {
+                        _logger.LogInformation("Skipping CUIL validation for excluded file: {FileName}", fileName);
+                        continue;
+                    }
+
+                    var extension = Path.GetExtension(otherFile).ToLower();
+                    string? cuil = null;
+
+                    if (extension == ".pdf")
+                    {
+                        cuil = await _pdfService.ExtractCuilFromPdfAsync(otherFile);
+                    }
+                    else if (extension == ".xlsx" || extension == ".xls")
+                    {
+                        cuil = await _excelService.ExtractCuilFromExcelAsync(otherFile);
+                    }
+
+                    allCuils.Add((Path.GetFileName(otherFile), cuil));
+                    validation.FileValidations.Add(new CuilFileValidationDto
+                    {
+                        FileName = Path.GetFileName(otherFile),
+                        ExtractedCuil = cuil,
+                        IsValid = !string.IsNullOrEmpty(cuil),
+                        Status = string.IsNullOrEmpty(cuil) ? "NotFound" : "Pending"
+                    });
+                }
             }
 
             // Get the first valid CUIL as the expected one
@@ -444,7 +644,12 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
 
     private async Task<ReportFilePaths> GetReportFilesAsync(Report report)
     {
-        var paths = new ReportFilePaths();
+        var paths = new ReportFilePaths
+        {
+            OtherFiles = new List<string>()
+        };
+
+        var knownFiles = new HashSet<string>(); // Track files already categorized
 
         // Process PDF files
         foreach (var file in report.Files.Where(f => f.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)))
@@ -453,23 +658,44 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
             if (string.IsNullOrEmpty(physicalPath)) continue;
 
             var fileName = file.FileName.ToUpper();
+            bool isKnownFile = false;
 
             // F931-DJ - Declaración Jurada AFIP (solo archivos que empiecen con F931-DJ)
             if (fileName.StartsWith("F931-DJ") || fileName.StartsWith("F931-Dj"))
+            {
                 paths.F931Path = physicalPath;
+                isKnownFile = true;
+            }
             // F621-DJ o SP - Sindicato de Pasteleros (solo archivos que empiecen con F621-DJ)
             else if (fileName.StartsWith("F621-DJ") || fileName.StartsWith("F621-Dj") || fileName.StartsWith("SP"))
+            {
                 paths.SPPath = physicalPath;
+                isKnownFile = true;
+            }
             // UTHGRA - Pueden ser múltiples archivos
             else if (fileName.StartsWith("UTHGRA"))
             {
                 if (paths.UTHGRAPaths == null)
                     paths.UTHGRAPaths = new List<string>();
                 paths.UTHGRAPaths.Add(physicalPath);
+                isKnownFile = true;
             }
             // AUTONOMOS o AUT
             else if (fileName.StartsWith("AUTONOMOS") || fileName.StartsWith("AUTÓNOMOS") || fileName.StartsWith("AUT"))
+            {
                 paths.AutonomosPath = physicalPath;
+                isKnownFile = true;
+            }
+
+            if (isKnownFile)
+            {
+                knownFiles.Add(physicalPath);
+            }
+            else
+            {
+                // It's an unknown PDF file, add to OtherFiles
+                paths.OtherFiles.Add(physicalPath);
+            }
         }
 
         // Process Excel files
@@ -481,20 +707,35 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
             if (string.IsNullOrEmpty(physicalPath)) continue;
 
             var fileName = file.FileName.ToUpper();
+            bool isKnownFile = false;
 
             // SOIPA - Excel file
             if (fileName.StartsWith("SOIPA"))
+            {
                 paths.SOIPAExcelPath = physicalPath;
+                isKnownFile = true;
+            }
+
+            if (isKnownFile)
+            {
+                knownFiles.Add(physicalPath);
+            }
+            else
+            {
+                // It's an unknown Excel file, add to OtherFiles
+                paths.OtherFiles.Add(physicalPath);
+            }
         }
 
         _logger.LogInformation(
-            "Found files for report {ReportId} - F931-DJ: {F931}, F621-DJ/SP: {SP}, SOIPA (Excel): {SOIPA}, UTHGRA: {UTHGRA} files, AUTONOMOS/AUT: {AUTONOMOS}",
+            "Found files for report {ReportId} - F931-DJ: {F931}, F621-DJ/SP: {SP}, SOIPA (Excel): {SOIPA}, UTHGRA: {UTHGRA} files, AUTONOMOS/AUT: {AUTONOMOS}, Other: {Other} files",
             report.Id,
             paths.F931Path != null,
             paths.SPPath != null,
             paths.SOIPAExcelPath != null,
             paths.UTHGRAPaths?.Count ?? 0,
-            paths.AutonomosPath != null
+            paths.AutonomosPath != null,
+            paths.OtherFiles?.Count ?? 0
         );
 
         return paths;
@@ -507,5 +748,6 @@ public class MonthlyReportValidationService : IMonthlyReportValidationService
         public string? SOIPAExcelPath { get; set; } // SOIPA es un archivo Excel
         public List<string>? UTHGRAPaths { get; set; } // UTHGRA puede tener múltiples archivos (3)
         public string? AutonomosPath { get; set; }
+        public List<string>? OtherFiles { get; set; } // Cualquier otro archivo adicional
     }
 }

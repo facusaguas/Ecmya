@@ -1,9 +1,9 @@
 using EMCYA.Application.DTOs;
 using EMCYA.Application.Interfaces;
+using EMCYA.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Text;
-using System.Text.Json;
+using Hangfire;
 
 namespace EMCYA.Web.Controllers;
 
@@ -13,24 +13,24 @@ public class ComprobantesController : Controller
     private readonly IClientService _clientService;
     private readonly IVoucherReportService _voucherReportService;
     private readonly IVoucherImageService _voucherImageService;
-    private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
     private readonly ILogger<ComprobantesController> _logger;
+    private readonly IBackgroundJobClient _backgroundJobClient;
 
     public ComprobantesController(
         IClientService clientService,
         IVoucherReportService voucherReportService,
         IVoucherImageService voucherImageService,
-        IHttpClientFactory httpClientFactory,
         IConfiguration configuration,
-        ILogger<ComprobantesController> logger)
+        ILogger<ComprobantesController> logger,
+        IBackgroundJobClient backgroundJobClient)
     {
         _clientService = clientService;
         _voucherReportService = voucherReportService;
         _voucherImageService = voucherImageService;
-        _httpClientFactory = httpClientFactory;
         _configuration = configuration;
         _logger = logger;
+        _backgroundJobClient = backgroundJobClient;
     }
 
     /// <summary>
@@ -134,7 +134,8 @@ public class ComprobantesController : Controller
     }
 
     /// <summary>
-    /// Procesar comprobantes con IA - Dispara webhook a n8n
+    /// Procesar comprobantes con Gemini AI en background usando Hangfire
+    /// El usuario puede cerrar el navegador mientras procesa
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -142,7 +143,9 @@ public class ComprobantesController : Controller
     {
         try
         {
-            // Obtener el reporte completo con imágenes
+            _logger.LogInformation("Enqueuing voucher processing for report {ReportId}", reportId);
+
+            // Obtener el reporte para validar que existe
             var report = await _voucherReportService.GetReportByIdAsync(reportId);
             if (report == null)
                 return NotFound(new { message = "Reporte no encontrado" });
@@ -150,190 +153,92 @@ public class ComprobantesController : Controller
             if (report.Images == null || !report.Images.Any())
                 return BadRequest(new { message = "El reporte no tiene imágenes para procesar" });
 
-            // Cambiar estado a "Procesando"
-            await _voucherReportService.UpdateStatusAsync(reportId, "Procesando");
+            // Encolar el trabajo en Hangfire (cola prioritaria "vouchers")
+            var jobId = _backgroundJobClient.Enqueue<VoucherProcessingBackgroundService>(
+                service => service.ProcessVoucherReportAsync(reportId)
+            );
 
-            // Preparar URLs de las imágenes para n8n
-            var baseUrl = $"{Request.Scheme}://{Request.Host}";
-            var imageUrls = report.Images.Select(img => new N8nImageDto
+            _logger.LogInformation("Voucher processing enqueued with JobId {JobId} for report {ReportId}", 
+                jobId, reportId);
+
+            return Ok(new
             {
-                ImageId = img.Id,
-                ImageUrl = $"{baseUrl}/Comprobantes/DownloadImage?imageId={img.Id}",
-                FileName = img.FileName
-            }).ToList();
-
-            // Preparar el payload para n8n
-            var payload = new N8nWebhookPayloadDto
-            {
-                ReportId = reportId,
-                ClientId = report.ClientId,
-                //ClientName = report.ClientName,
-                Month = report.Month,
-                Year = report.Year,
-                Images = imageUrls,
-                CallbackUrl = $"{baseUrl}/Comprobantes/N8nCallback"
-            };
-
-            // Obtener URL del webhook de n8n desde configuración
-            var n8nWebhookUrl = _configuration["N8n:WebhookUrl"];
-            if (string.IsNullOrEmpty(n8nWebhookUrl))
-            {
-                _logger.LogError("N8n:WebhookUrl not configured");
-                await _voucherReportService.UpdateStatusAsync(reportId, "Error");
-                return BadRequest(new { message = "La URL del webhook de n8n no está configurada" });
-            }
-
-            // Enviar POST a n8n
-            var httpClient = _httpClientFactory.CreateClient();
-            httpClient.Timeout = TimeSpan.FromMinutes(2);
-
-            var jsonPayload = JsonSerializer.Serialize(payload, new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-            });
-
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-
-            _logger.LogInformation("Sending webhook to n8n for report {ReportId}. URL: {Url}", 
-                reportId, n8nWebhookUrl);
-
-            var response = await httpClient.PostAsync(n8nWebhookUrl, content);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                _logger.LogError("n8n webhook failed with status {Status}. Response: {Response}", 
-                    response.StatusCode, errorContent);
-                
-                await _voucherReportService.UpdateStatusAsync(reportId, "Error");
-                return BadRequest(new { 
-                    message = $"Error al comunicarse con n8n: {response.StatusCode}" 
-                });
-            }
-
-            var responseData = await response.Content.ReadAsStringAsync();
-            await _voucherReportService.UpdateWebhookTriggeredAsync(reportId, responseData);
-
-            _logger.LogInformation("Successfully triggered n8n webhook for report {ReportId}", reportId);
-
-            return Ok(new { 
-                message = "Procesamiento con IA iniciado. Recibirás una notificación al completarse.",
-                reportId 
+                message = "Procesamiento iniciado en segundo plano. Puede cerrar esta ventana.",
+                reportId,
+                jobId,
+                dashboardUrl = "/hangfire/jobs/details/" + jobId
             });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing with AI for report {ReportId}", reportId);
-            await _voucherReportService.UpdateStatusAsync(reportId, "Error");
-            return BadRequest(new { message = $"Error al procesar con IA: {ex.Message}" });
+            _logger.LogError(ex, "Error enqueuing voucher processing for report {ReportId}", reportId);
+            return BadRequest(new { message = $"Error al iniciar el procesamiento: {ex.Message}" });
         }
     }
 
     /// <summary>
-    /// Callback de n8n con resultados del procesamiento de IA
+    /// Obtener el estado actual del procesamiento de un reporte
+    /// Usado por el frontend para refrescar la UI automáticamente
     /// </summary>
-    [HttpPost]
-    [AllowAnonymous] // Permitir llamadas desde n8n sin autenticación
-    public async Task<IActionResult> N8nCallback([FromBody] N8nCallbackDto callback)
+    [HttpGet]
+    public async Task<IActionResult> GetProcessingStatus(int reportId)
     {
         try
         {
-            _logger.LogInformation("Received n8n callback for report {ReportId}. Success: {Success}", 
-                callback.ReportId, callback.Success);
+            var report = await _voucherReportService.GetReportByIdAsync(reportId);
+            if (report == null)
+                return NotFound(new { message = "Reporte no encontrado" });
 
-            if (!callback.Success)
+            return Ok(new
             {
-                // Error en n8n
-                await _voucherReportService.UpdateStatusAsync(callback.ReportId, "Error");
-                _logger.LogError("n8n processing failed for report {ReportId}: {Error}", 
-                    callback.ReportId, callback.ErrorMessage);
-                return Ok(new { message = "Status updated to Error" });
-            }
-
-            // Guardar datos extraídos por IA
-            if (callback.ExtractedData != null && callback.ExtractedData.Any())
-            {
-                await _voucherReportService.SaveAiExtractedDataAsync(
-                    callback.ReportId, 
-                    callback.ExtractedData
-                );
-            }
-
-            // Descargar y guardar el Excel generado por n8n
-            if (!string.IsNullOrEmpty(callback.ExcelFileUrl))
-            {
-                var excelPath = await _voucherReportService.DownloadAndSaveExcelAsync(
-                    callback.ReportId, 
-                    callback.ExcelFileUrl
-                );
-
-                if (excelPath != null)
-                {
-                    await _voucherReportService.UpdateStatusAsync(
-                        callback.ReportId, 
-                        "Completado", 
-                        excelPath
-                    );
-                    _logger.LogInformation("Processing completed for report {ReportId}. Excel saved: {Path}", 
-                        callback.ReportId, excelPath);
-                }
-                else
-                {
-                    await _voucherReportService.UpdateStatusAsync(callback.ReportId, "Error");
-                    _logger.LogError("Failed to download Excel for report {ReportId}", callback.ReportId);
-                }
-            }
-            else
-            {
-                await _voucherReportService.UpdateStatusAsync(callback.ReportId, "Completado");
-            }
-
-            // TODO: Enviar email al cliente con el Excel (implementar después)
-
-            return Ok(new { message = "Callback processed successfully" });
+                reportId = report.Id,
+                status = report.Status,
+                totalImages = report.TotalImagesUploaded,
+                processedImages = report.TotalImagesProcessed,
+                totalAmount = report.TotalAmount,
+                excelFilePath = report.ExcelFilePath,
+                hasExcel = !string.IsNullOrEmpty(report.ExcelFilePath),
+                processingStartedAt = report.ProcessingStartedAt,
+                processingCompletedAt = report.ProcessingCompletedAt,
+                isProcessing = report.Status == "Procesando",
+                isCompleted = report.Status == "Completado" || report.Status == "Completado con errores",
+                hasErrors = report.Status == "Error" || report.Status == "Completado con errores"
+            });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing n8n callback for report {ReportId}", 
-                callback.ReportId);
-            return BadRequest(new { message = $"Error processing callback: {ex.Message}" });
+            _logger.LogError(ex, "Error getting processing status for report {ReportId}", reportId);
+            return BadRequest(new { message = "Error al obtener el estado" });
         }
     }
 
     /// <summary>
-    /// Descargar imagen - usado por n8n para obtener las imágenes
+    /// Descargar imagen de comprobante
     /// </summary>
     [HttpGet]
-    [AllowAnonymous] // Permitir que n8n descargue las imágenes
     public async Task<IActionResult> DownloadImage(int imageId)
     {
         try
         {
-            _logger.LogInformation("=== DOWNLOAD IMAGE START === ImageId: {ImageId}", imageId);
+            _logger.LogDebug("Downloading image {ImageId}", imageId);
             
             var physicalPath = await _voucherImageService.GetImagePhysicalPathAsync(imageId);
-            _logger.LogInformation("Physical path resolved: {Path}", physicalPath);
 
             if (physicalPath == null || !System.IO.File.Exists(physicalPath))
             {
                 _logger.LogWarning("Image {ImageId} not found at path {Path}", imageId, physicalPath);
-                return NotFound("Image not found");
+                return NotFound("Imagen no encontrada");
             }
 
-            // Leer el archivo como bytes
             var fileBytes = await System.IO.File.ReadAllBytesAsync(physicalPath);
             var contentType = GetImageContentType(Path.GetExtension(physicalPath));
 
-            _logger.LogInformation("Serving image {ImageId}: {Size} bytes, ContentType: {ContentType}", 
-                imageId, fileBytes.Length, contentType);
-
-            // Retornar el archivo directamente sin Content-Disposition
             return File(fileBytes, contentType);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "=== ERROR downloading image {ImageId} ===", imageId);
-            return StatusCode(500, new { message = "Error al descargar la imagen", error = ex.Message });
+            _logger.LogError(ex, "Error downloading image {ImageId}", imageId);
+            return StatusCode(500, new { message = "Error al descargar la imagen" });
         }
     }
 
@@ -429,7 +334,8 @@ public class ComprobantesController : Controller
     {
         var env = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
         var uploadsPath = Path.Combine(env.WebRootPath, "uploads", "vouchers");
-        var n8nWebhookUrl = _configuration["N8n:WebhookUrl"];
+        var geminiApiKey = _configuration["Gemini:ApiKey"];
+        var geminiModel = _configuration["Gemini:Model"];
         var useDockerVolume = _configuration.GetValue<bool>("FileUpload:UseDockerVolume", false);
 
         var diagnostico = new
@@ -439,8 +345,8 @@ public class ComprobantesController : Controller
             UploadsPath = uploadsPath,
             UploadsPathExists = Directory.Exists(uploadsPath),
             CanWrite = TestWritePermissions(uploadsPath),
-            N8nWebhookUrl = n8nWebhookUrl,
-            N8nConfigured = !string.IsNullOrEmpty(n8nWebhookUrl),
+            GeminiConfigured = !string.IsNullOrEmpty(geminiApiKey) && geminiApiKey != "<your_gemini_api_key>",
+            GeminiModel = geminiModel,
             UseDockerVolume = useDockerVolume
         };
 
@@ -461,7 +367,7 @@ public class ComprobantesController : Controller
         };
     }
 
-    private bool TestWritePermissions(string path)
+    private static bool TestWritePermissions(string path)
     {
         try
         {

@@ -88,24 +88,6 @@ public class VoucherImageDto
 }
 
 /// <summary>
-/// DTO para callback de n8n con resultados del procesamiento
-/// </summary>
-public class N8nCallbackDto
-{
-    [Required]
-    public int ReportId { get; set; }
-    
-    [Required]
-    public bool Success { get; set; }
-    
-    public string? ExcelFileUrl { get; set; }
-    
-    public string? ErrorMessage { get; set; }
-    
-    public List<AiExtractedDataDto> ExtractedData { get; set; } = new();
-}
-
-/// <summary>
 /// DTO para datos extraídos por IA de una imagen
 /// </summary>
 public class AiExtractedDataDto
@@ -124,28 +106,4 @@ public class AiExtractedDataDto
     public string? ExtractedVendor { get; set; }
     
     public string? Error { get; set; }
-}
-
-/// <summary>
-/// DTO para payload enviado al webhook de n8n
-/// </summary>
-public class N8nWebhookPayloadDto
-{
-    public int ReportId { get; set; }
-    public int ClientId { get; set; }
-    public string ClientName { get; set; } = string.Empty;
-    public int Month { get; set; }
-    public int Year { get; set; }
-    public List<N8nImageDto> Images { get; set; } = new();
-    public string CallbackUrl { get; set; } = string.Empty;
-}
-
-/// <summary>
-/// DTO para información de imagen enviada a n8n
-/// </summary>
-public class N8nImageDto
-{
-    public int ImageId { get; set; }
-    public string FileName { get; set; } = string.Empty;
-    public string ImageUrl { get; set; } = string.Empty;
 }

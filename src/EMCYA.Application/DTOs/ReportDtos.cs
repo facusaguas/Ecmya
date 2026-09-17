@@ -124,11 +124,38 @@ public class MonthlyReportComparisonDto
 public class MonthlyReportValidationDto
 {
     public int ReportId { get; set; }
+    public PeriodValidationDto? PeriodValidation { get; set; }
     public CuilValidationDto? CuilValidation { get; set; }
     public List<MonthlyReportComparisonDto> Comparisons { get; set; } = new();
     public bool AllMatch { get; set; }
     public int MatchCount { get; set; }
     public int TotalCount { get; set; }
+}
+
+/// <summary>
+/// Period validation result - ensures all documents correspond to the report period
+/// </summary>
+public class PeriodValidationDto
+{
+    public bool IsValid { get; set; }
+    public int ExpectedMonth { get; set; }
+    public int ExpectedYear { get; set; }
+    public string ExpectedPeriod { get; set; } = string.Empty; // Formatted: "MM/YYYY"
+    public List<PeriodFileValidationDto> FileValidations { get; set; } = new();
+    public string? ErrorMessage { get; set; }
+}
+
+/// <summary>
+/// Period validation for a specific file
+/// </summary>
+public class PeriodFileValidationDto
+{
+    public string FileName { get; set; } = string.Empty;
+    public int? ExtractedMonth { get; set; }
+    public int? ExtractedYear { get; set; }
+    public string? ExtractedPeriod { get; set; } // Formatted: "MM/YYYY"
+    public bool IsValid { get; set; }
+    public string Status { get; set; } = string.Empty; // "Match", "Mismatch", "NotFound", "Error"
 }
 
 /// <summary>

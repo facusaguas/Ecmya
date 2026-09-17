@@ -1,6 +1,9 @@
 using EMCYA.Application.DependencyInjection;
 using EMCYA.Infrastructure.DependencyInjection;
+using EMCYA.Web;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Hangfire;
+using Hangfire.PostgreSql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +21,22 @@ builder.WebHost.ConfigureKestrel(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication(builder.Environment.WebRootPath, builder.Configuration);
+
+// Configurar Hangfire con PostgreSQL
+builder.Services.AddHangfire(config => config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(options => 
+        options.UseNpgsqlConnection(builder.Configuration.GetConnectionString("DefaultConnection")))
+);
+
+// Agregar servidor de Hangfire con múltiples workers para procesamiento paralelo
+builder.Services.AddHangfireServer(options =>
+{
+    options.WorkerCount = 5; // 5 workers en paralelo para procesar múltiples imágenes a la vez
+    options.Queues = new[] { "vouchers", "default" }; // Cola prioritaria para vouchers
+});
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -42,6 +61,12 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Habilitar Hangfire Dashboard (solo para administradores)
+app.UseHangfireDashboard("/hangfire", new DashboardOptions
+{
+    Authorization = new[] { new HangfireAuthorizationFilter() }
+});
 
 app.MapStaticAssets();
 

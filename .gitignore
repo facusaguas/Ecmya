@@ -432,3 +432,5 @@ FodyWeavers.xsd
 # Keep directory structure but ignore uploaded files
 src/EMCYA.Web/wwwroot/uploads/reports/*
 !src/EMCYA.Web/wwwroot/uploads/reports/.gitkeep
+/src/EMCYA.Web/wwwroot/uploads/vouchers/125/2026/04/results/Comprobantes_125_04_2026.xlsx
+/src/EMCYA.Web/wwwroot/uploads/vouchers/125/2026/06/results/Comprobantes_125_06_2026.xlsx

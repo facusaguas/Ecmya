@@ -384,7 +384,7 @@ public class EmailService : IEmailService
         // Total row
         html.Append($@"
                 <tr class='total-row'>
-                    <td colspan='2'>$ {total:N2}</td>
+                    <td colspan='4'>$ {total:N2}</td>
                     <td></td>
                 </tr>");
 

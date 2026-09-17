@@ -61,19 +61,14 @@ public interface IVoucherReportService
     Task<bool> UpdateStatusAsync(int reportId, string newStatus, string? excelPath = null);
 
     /// <summary>
-    /// Actualiza el registro de que el webhook n8n fue disparado
-    /// </summary>
-    Task<bool> UpdateWebhookTriggeredAsync(int reportId, string? responseData = null);
-
-    /// <summary>
     /// Guarda los datos extraídos por IA para cada imagen
     /// </summary>
     Task<bool> SaveAiExtractedDataAsync(int reportId, List<AiExtractedDataDto> data);
 
     /// <summary>
-    /// Descarga el Excel generado por n8n y lo guarda en el servidor
+    /// Guarda un archivo Excel desde bytes
     /// </summary>
-    Task<string?> DownloadAndSaveExcelAsync(int reportId, string excelUrl);
+    Task<string?> SaveExcelBytesAsync(int reportId, byte[] fileBytes, string fileName);
 
     /// <summary>
     /// Obtiene la ruta física del Excel generado

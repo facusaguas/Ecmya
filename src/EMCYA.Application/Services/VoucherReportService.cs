@@ -13,7 +13,6 @@ public class VoucherReportService : IVoucherReportService
 {
     private readonly AppDbContext _db;
     private readonly IVoucherImageService _imageService;
-    private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
     private readonly ILogger<VoucherReportService> _logger;
     private readonly string _webRootPath;
@@ -22,14 +21,12 @@ public class VoucherReportService : IVoucherReportService
     public VoucherReportService(
         AppDbContext db,
         IVoucherImageService imageService,
-        IHttpClientFactory httpClientFactory,
         IConfiguration configuration,
         string webRootPath,
         ILogger<VoucherReportService> logger)
     {
         _db = db;
         _imageService = imageService;
-        _httpClientFactory = httpClientFactory;
         _configuration = configuration;
         _webRootPath = webRootPath;
         _logger = logger;
@@ -217,8 +214,11 @@ public class VoucherReportService : IVoucherReportService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error creating voucher report");
-            return (false, $"Error al crear el reporte: {ex.Message}", null);
+            var innerMessage = ex.InnerException?.Message ?? "No inner exception";
+            var innerStack = ex.InnerException?.StackTrace ?? "No stack trace";
+            _logger.LogError(ex, "Error creating voucher report. Inner: {Inner}. Stack: {Stack}", 
+                innerMessage, innerStack);
+            return (false, $"Error al crear el reporte: {ex.Message}. Inner: {innerMessage}", null);
         }
     }
 
@@ -319,8 +319,14 @@ public class VoucherReportService : IVoucherReportService
         try
         {
             var report = await _db.Set<VoucherReport>().FindAsync(reportId);
-            if (report == null) return false;
+            if (report == null) 
+            {
+                _logger.LogWarning("Report {ReportId} not found when trying to update status to {Status}", 
+                    reportId, newStatus);
+                return false;
+            }
 
+            var oldStatus = report.Status;
             report.Status = newStatus;
             report.UpdatedAt = DateTime.UtcNow;
 
@@ -329,45 +335,30 @@ public class VoucherReportService : IVoucherReportService
                 report.ExcelFilePath = excelPath;
             }
 
+            // Marcar inicio de procesamiento
             if (newStatus == "Procesando" && !report.ProcessingStartedAt.HasValue)
             {
                 report.ProcessingStartedAt = DateTime.UtcNow;
+                _logger.LogInformation("Report {ReportId} processing started at {Time}", 
+                    reportId, report.ProcessingStartedAt);
             }
 
-            if (newStatus == "Completado" && !report.ProcessingCompletedAt.HasValue)
+            // Marcar fin de procesamiento
+            if (newStatus == "Completado" || newStatus == "Completado con errores" || newStatus == "Error")
             {
                 report.ProcessingCompletedAt = DateTime.UtcNow;
+                _logger.LogInformation("Report {ReportId} processing completed at {Time}", 
+                    reportId, report.ProcessingCompletedAt);
             }
 
             await _db.SaveChangesAsync();
-            _logger.LogInformation("Updated status of report {ReportId} to {Status}", reportId, newStatus);
+            _logger.LogInformation("Updated status of report {ReportId} from '{OldStatus}' to '{NewStatus}'", 
+                reportId, oldStatus, newStatus);
             return true;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error updating status for report {ReportId}", reportId);
-            return false;
-        }
-    }
-
-    public async Task<bool> UpdateWebhookTriggeredAsync(int reportId, string? responseData = null)
-    {
-        try
-        {
-            var report = await _db.Set<VoucherReport>().FindAsync(reportId);
-            if (report == null) return false;
-
-            report.N8nWebhookTriggered = true;
-            report.N8nResponseData = responseData;
-            report.UpdatedAt = DateTime.UtcNow;
-
-            await _db.SaveChangesAsync();
-            _logger.LogInformation("Updated webhook triggered flag for report {ReportId}", reportId);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating webhook flag for report {ReportId}", reportId);
+            _logger.LogError(ex, "Error updating status for report {ReportId} to {Status}", reportId, newStatus);
             return false;
         }
     }
@@ -383,7 +374,8 @@ public class VoucherReportService : IVoucherReportService
             if (report == null) return false;
 
             decimal totalAmount = 0;
-            int processedCount = 0;
+            int processedCount = 0; // Cuenta TODAS las imágenes procesadas (con éxito o error)
+            int successCount = 0;   // Solo las exitosas con total extraído
 
             foreach (var item in data)
             {
@@ -396,21 +388,25 @@ public class VoucherReportService : IVoucherReportService
                     image.AiExtractedVendor = item.ExtractedVendor;
                     image.AiProcessingError = item.Error;
 
+                    // Contar como procesada (aunque haya tenido error)
+                    processedCount++;
+
                     if (item.ExtractedTotal.HasValue)
                     {
                         totalAmount += item.ExtractedTotal.Value;
-                        processedCount++;
+                        successCount++;
                     }
                 }
             }
 
             report.TotalAmount = totalAmount;
-            report.TotalImagesProcessed = processedCount;
-            report.UpdatedAt = DateTime.UtcNow;
+            report.TotalImagesProcessed = processedCount; // Ahora cuenta todas, no solo exitosas
+            //report.UpdatedAt = DateTime.UtcNow;
 
             await _db.SaveChangesAsync();
-            _logger.LogInformation("Saved AI extracted data for report {ReportId}. Total: {Total}, Processed: {Count}",
-                reportId, totalAmount, processedCount);
+            _logger.LogInformation(
+                "Saved AI extracted data for report {ReportId}. Total: {Total}, Processed: {Processed}, Success: {Success}",
+                reportId, totalAmount, processedCount, successCount);
 
             return true;
         }
@@ -421,7 +417,29 @@ public class VoucherReportService : IVoucherReportService
         }
     }
 
-    public async Task<string?> DownloadAndSaveExcelAsync(int reportId, string excelUrl)
+    public async Task<string?> GetExcelPhysicalPathAsync(int reportId)
+    {
+        var report = await _db.Set<VoucherReport>().FindAsync(reportId);
+        if (report == null || string.IsNullOrEmpty(report.ExcelFilePath))
+            return null;
+
+        string physicalPath;
+
+        if (_useDockerVolume)
+        {
+            var storagePath = _configuration["FileUpload:VoucherStoragePath"] ?? "/data/clientes/vouchers";
+            var relativePart = report.ExcelFilePath.TrimStart('/').Replace("vouchers/", "");
+            physicalPath = Path.Combine(storagePath, relativePart.Replace('/', Path.DirectorySeparatorChar));
+        }
+        else
+        {
+            physicalPath = Path.Combine(_webRootPath, report.ExcelFilePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        }
+
+        return File.Exists(physicalPath) ? physicalPath : null;
+    }
+
+    public async Task<string?> SaveExcelBytesAsync(int reportId, byte[] fileBytes, string fileName)
     {
         try
         {
@@ -431,17 +449,12 @@ public class VoucherReportService : IVoucherReportService
 
             if (report == null)
             {
-                _logger.LogWarning("Report {ReportId} not found for Excel download", reportId);
+                _logger.LogWarning("Report {ReportId} not found for Excel save", reportId);
                 return null;
             }
 
-            _logger.LogInformation("Downloading Excel from {Url} for report {ReportId}", excelUrl, reportId);
-
-            // Descargar Excel desde n8n
-            var httpClient = _httpClientFactory.CreateClient();
-            httpClient.Timeout = TimeSpan.FromMinutes(5); // Timeout de 5 minutos
-
-            var excelBytes = await httpClient.GetByteArrayAsync(excelUrl);
+            _logger.LogInformation("Saving Excel for report {ReportId}, Size: {Size} bytes", 
+                reportId, fileBytes.Length);
 
             // Determinar ruta de guardado
             string directoryPath;
@@ -471,52 +484,38 @@ public class VoucherReportService : IVoucherReportService
 
             Directory.CreateDirectory(directoryPath);
 
-            var fileName = $"Comprobantes_{report.ClientId}_{report.Month:D2}_{report.Year}.xlsx";
-            var physicalPath = Path.Combine(directoryPath, fileName);
+            var finalFileName = $"Comprobantes_{report.ClientId}_{report.Month:D2}_{report.Year}.xlsx";
+            var physicalPath = Path.Combine(directoryPath, finalFileName);
 
-            await File.WriteAllBytesAsync(physicalPath, excelBytes);
-            _logger.LogInformation("Excel saved to {Path}", physicalPath);
+            // Guardar archivo desde bytes
+            await File.WriteAllBytesAsync(physicalPath, fileBytes);
+
+            _logger.LogInformation("Excel saved to {Path} ({Size} bytes)", physicalPath, fileBytes.Length);
 
             // Guardar ruta relativa en BD
             string relativePath;
             if (_useDockerVolume)
             {
-                relativePath = $"/vouchers/{report.ClientId}/{report.Year}/{report.Month:D2}/results/{fileName}";
+                relativePath = $"/vouchers/{report.ClientId}/{report.Year}/{report.Month:D2}/results/{finalFileName}";
             }
             else
             {
-                relativePath = $"/uploads/vouchers/{report.ClientId}/{report.Year}/{report.Month:D2}/results/{fileName}";
+                relativePath = $"/uploads/vouchers/{report.ClientId}/{report.Year}/{report.Month:D2}/results/{finalFileName}";
             }
+
+            // Actualizar el registro en la base de datos con la ruta del Excel
+            report.ExcelFilePath = relativePath;
+            await _db.SaveChangesAsync();
+
+            _logger.LogInformation("Excel path updated in database for report {ReportId}: {Path}", reportId, relativePath);
 
             return relativePath;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error downloading Excel for report {ReportId} from {Url}", reportId, excelUrl);
+            _logger.LogError(ex, "Error saving Excel for report {ReportId}", reportId);
             return null;
         }
-    }
-
-    public async Task<string?> GetExcelPhysicalPathAsync(int reportId)
-    {
-        var report = await _db.Set<VoucherReport>().FindAsync(reportId);
-        if (report == null || string.IsNullOrEmpty(report.ExcelFilePath))
-            return null;
-
-        string physicalPath;
-
-        if (_useDockerVolume)
-        {
-            var storagePath = _configuration["FileUpload:VoucherStoragePath"] ?? "/data/clientes/vouchers";
-            var relativePart = report.ExcelFilePath.TrimStart('/').Replace("vouchers/", "");
-            physicalPath = Path.Combine(storagePath, relativePart.Replace('/', Path.DirectorySeparatorChar));
-        }
-        else
-        {
-            physicalPath = Path.Combine(_webRootPath, report.ExcelFilePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-        }
-
-        return File.Exists(physicalPath) ? physicalPath : null;
     }
 
     private static string GetMonthName(int month)

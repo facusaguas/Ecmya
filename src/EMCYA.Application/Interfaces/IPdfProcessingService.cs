@@ -54,4 +54,11 @@ public interface IPdfProcessingService
     /// Searches for common CUIL patterns (XX-XXXXXXXX-X)
     /// </summary>
     Task<string?> ExtractCuilFromPdfAsync(string filePath);
+
+    /// <summary>
+    /// Extracts period (month/year) from a PDF document
+    /// Searches for date patterns and period indicators
+    /// </summary>
+    /// <returns>Tuple with (month, year) or null if not found</returns>
+    Task<(int? month, int? year)?> ExtractPeriodFromPdfAsync(string filePath);
 }

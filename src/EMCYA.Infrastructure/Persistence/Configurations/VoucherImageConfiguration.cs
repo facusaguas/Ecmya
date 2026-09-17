@@ -35,6 +35,7 @@ public class VoucherImageConfiguration : IEntityTypeConfiguration<VoucherImage>
         
         builder.Property(vi => vi.UploadedAt)
             .HasColumnName("uploaded_at")
+            .HasColumnType("timestamp with time zone")
             .IsRequired();
         
         // Datos extraídos por IA
@@ -47,7 +48,8 @@ public class VoucherImageConfiguration : IEntityTypeConfiguration<VoucherImage>
             .HasColumnType("numeric(5,2)");
         
         builder.Property(vi => vi.AiExtractedDate)
-            .HasColumnName("ai_extracted_date");
+            .HasColumnName("ai_extracted_date")
+            .HasColumnType("timestamp with time zone");
         
         builder.Property(vi => vi.AiExtractedVendor)
             .HasColumnName("ai_extracted_vendor")

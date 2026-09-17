@@ -1164,7 +1164,8 @@
                 $('#emailPreviewSection').hide();
                 $('#btnEnviarEmail').hide();
                 
-                // Limpiar resultados anteriores (incluyendo validación de CUIL)
+                // Limpiar resultados anteriores (incluyendo validación de PERIODO y CUIL)
+                $('#periodValidacionResumen').remove();
                 $('#cuilValidacionResumen').remove();
                 $('#validacionLista').empty();
                 $('#validacionResumen').show();
@@ -1207,7 +1208,100 @@
             function mostrarResultadosValidacion(validation, reportId) {
                 $('#validacionResultados').show();
                 
-                // MOSTRAR VALIDACIÓN DE CUIL (NUEVA SECCIÓN)
+                // MOSTRAR VALIDACIÓN DE PERIODO (PRIMERA SECCIÓN)
+                if (validation.periodValidation) {
+                    const periodValidation = validation.periodValidation;
+                    const periodIsValid = periodValidation.isValid;
+                    
+                    // Crear sección de validación de PERIODO
+                    const periodAlertClass = periodIsValid ? 'alert-success' : 'alert-danger';
+                    const periodIcon = periodIsValid ? 'fe-check-circle' : 'fe-x-circle';
+                    const periodStatusText = periodIsValid ? 'Validación de Período Exitosa' : 'Error en Validación de Período';
+                    
+                    let periodHtml = `
+                        <div class="alert ${periodAlertClass} mb-4" id="periodValidacionResumen">
+                            <h6 class="alert-heading mb-2">
+                                <i class="fe ${periodIcon} me-2"></i>${periodStatusText}
+                            </h6>
+                    `;
+                    
+                    if (periodIsValid) {
+                        periodHtml += `
+                            <p class="mb-2">
+                                <strong>✓ Período Validado:</strong> ${periodValidation.expectedPeriod || 'N/A'}
+                            </p>
+                            <p class="mb-0 text-muted">
+                                <small>Todos los documentos corresponden al período del reporte.</small>
+                            </p>
+                        `;
+                    } else {
+                        periodHtml += `
+                            <p class="mb-2">
+                                <strong>✗ Error:</strong> ${periodValidation.errorMessage || 'Los documentos no corresponden al período esperado'}
+                            </p>
+                        `;
+                        
+                        if (periodValidation.expectedPeriod) {
+                            periodHtml += `<p class="mb-2"><strong>Período Esperado:</strong> ${periodValidation.expectedPeriod}</p>`;
+                        }
+                        
+                        // Mostrar detalles por archivo
+                        if (periodValidation.fileValidations && periodValidation.fileValidations.length > 0) {
+                            periodHtml += '<div class="mt-3"><strong>Detalle por archivo:</strong><ul class="mb-0 mt-2">';
+                            
+                            periodValidation.fileValidations.forEach(function(fileVal) {
+                                const fileIcon = fileVal.status === 'Match' ? '✓' : 
+                                               fileVal.status === 'Mismatch' ? '✗' : '?';
+                                const fileStatusClass = fileVal.status === 'Match' ? 'text-success' : 
+                                                       fileVal.status === 'Mismatch' ? 'text-danger' : 'text-warning';
+                                
+                                let fileStatusText = '';
+                                if (fileVal.status === 'Match') {
+                                    fileStatusText = `Período: ${fileVal.extractedPeriod}`;
+                                } else if (fileVal.status === 'Mismatch') {
+                                    fileStatusText = `Período encontrado: ${fileVal.extractedPeriod || 'N/A'} (no coincide)`;
+                                } else if (fileVal.status === 'NotFound') {
+                                    fileStatusText = 'Período no encontrado';
+                                } else {
+                                    fileStatusText = 'Error al procesar';
+                                }
+                                
+                                periodHtml += `
+                                    <li class="${fileStatusClass}">
+                                        <strong>${fileIcon} ${fileVal.fileName}:</strong> ${fileStatusText}
+                                    </li>
+                                `;
+                            });
+                            
+                            periodHtml += '</ul></div>';
+                        }
+                        
+                        periodHtml += `
+                            <div class="mt-3 p-2 bg-white bg-opacity-10 rounded">
+                                <small>
+                                    <i class="fe fe-info me-1"></i>
+                                    <strong>Importante:</strong> Todos los documentos del reporte deben corresponder al mismo período (mes/año). 
+                                    Por favor, verifique los archivos y vuelva a subirlos si es necesario.
+                                </small>
+                            </div>
+                        `;
+                    }
+                    
+                    periodHtml += '</div>';
+                    
+                    // Insertar la validación de PERIODO al inicio de los resultados
+                    $('#validacionResultados').prepend(periodHtml);
+                    
+                    // Si la validación de PERIODO falló, no mostrar el resto
+                    if (!periodIsValid) {
+                        $('#cuilValidacionResumen').hide();
+                        $('#validacionResumen').hide();
+                        $('#validacionLista').hide();
+                        return;
+                    }
+                }
+                
+                // MOSTRAR VALIDACIÓN DE CUIL (SEGUNDA SECCIÓN)
                 if (validation.cuilValidation) {
                     const cuilValidation = validation.cuilValidation;
                     const cuilIsValid = cuilValidation.isValid;

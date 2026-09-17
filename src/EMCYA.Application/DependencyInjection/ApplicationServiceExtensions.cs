@@ -1,3 +1,4 @@
+using EMCYA.Application.DTOs;
 using EMCYA.Application.Interfaces;
 using EMCYA.Application.Services;
 using Microsoft.Extensions.Configuration;
@@ -44,15 +45,30 @@ public static class ApplicationServiceExtensions
             new VoucherReportService(
                 provider.GetRequiredService<EMCYA.Infrastructure.Persistence.AppDbContext>(),
                 provider.GetRequiredService<IVoucherImageService>(),
-                provider.GetRequiredService<IHttpClientFactory>(),
                 configuration,
                 webRootPath,
                 provider.GetRequiredService<ILogger<VoucherReportService>>()
             )
         );
         
-        // Register HttpClient for n8n webhook integration
+        // Register Gemini AI configuration
+        services.Configure<GeminiConfiguration>(configuration.GetSection(GeminiConfiguration.SectionName));
+        
+        // Register Gemini Voucher Service for direct AI processing
+        services.AddScoped<IGeminiVoucherService, GeminiVoucherService>();
+        
+        // Register Voucher Excel Service for generating Excel files
+        services.AddScoped<IVoucherExcelService, VoucherExcelService>();
+        
+        // Register Voucher Processing Background Service for Hangfire jobs
+        services.AddScoped<VoucherProcessingBackgroundService>();
+        
+        // Register HttpClient for n8n webhook integration and Gemini API
         services.AddHttpClient();
+        services.AddHttpClient("Gemini", client =>
+        {
+            client.DefaultRequestHeaders.Add("Accept", "application/json");
+        });
         
         return services;
     }

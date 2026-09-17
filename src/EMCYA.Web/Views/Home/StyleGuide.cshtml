@@ -1,0 +1,421 @@
+@{
+    ViewData["Title"] = "Guía de Estilos - Tema Formal";
+}
+
+<div class="row">
+    <div class="col-12">
+        <h1>Guía de Estilos - Tema Formal</h1>
+        <p class="text-muted">Esta página muestra todos los componentes con el nuevo diseño formal aplicado.</p>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- COLORES -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Paleta de Colores</h2>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-body" style="background-color: #4a5568; color: white;">
+                <h6>Primary</h6>
+                <small>#4a5568</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-body" style="background-color: #718096; color: white;">
+                <h6>Secondary</h6>
+                <small>#718096</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-body" style="background-color: #48bb78; color: white;">
+                <h6>Success</h6>
+                <small>#48bb78</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-body" style="background-color: #f56565; color: white;">
+                <h6>Danger</h6>
+                <small>#f56565</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- TIPOGRAFÍA -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Tipografía</h2>
+        <div class="card">
+            <div class="card-body">
+                <h1>Encabezado H1 (24px)</h1>
+                <h2>Encabezado H2 (20px)</h2>
+                <h3>Encabezado H3 (18px)</h3>
+                <h4>Encabezado H4 (16px)</h4>
+                <h5>Encabezado H5 (14px)</h5>
+                <h6>Encabezado H6 (12px)</h6>
+                <p>Párrafo normal (13px) - Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+                <small class="text-muted">Texto pequeño (11px) - Información secundaria</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- BOTONES -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Botones</h2>
+        <div class="card">
+            <div class="card-body">
+                <h5 class="mb-3">Tamaños</h5>
+                <button class="btn btn-primary btn-sm me-2"><i class="fa fa-plus me-1"></i>Pequeño</button>
+                <button class="btn btn-primary me-2"><i class="fa fa-save me-1"></i>Normal</button>
+                <button class="btn btn-primary btn-lg"><i class="fa fa-check me-1"></i>Grande</button>
+                
+                <h5 class="mb-3 mt-4">Variantes</h5>
+                <button class="btn btn-primary me-2">Primary</button>
+                <button class="btn btn-secondary me-2">Secondary</button>
+                <button class="btn btn-success me-2">Success</button>
+                <button class="btn btn-warning me-2">Warning</button>
+                <button class="btn btn-danger me-2">Danger</button>
+                <button class="btn btn-info me-2">Info</button>
+                
+                <h5 class="mb-3 mt-4">Outline</h5>
+                <button class="btn btn-outline-primary me-2">Outline Primary</button>
+                <button class="btn btn-outline-secondary me-2">Outline Secondary</button>
+                <button class="btn btn-outline-success me-2">Outline Success</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- FORMULARIOS -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Formularios</h2>
+        <div class="card">
+            <div class="card-body">
+                <form>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="input1" class="form-label">Input Normal</label>
+                            <input type="text" class="form-control" id="input1" placeholder="Ingrese texto">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="input2" class="form-label">Input Pequeño</label>
+                            <input type="text" class="form-control form-control-sm" id="input2" placeholder="Input pequeño">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="select1" class="form-label">Select Normal</label>
+                            <select class="form-select" id="select1">
+                                <option>Opción 1</option>
+                                <option>Opción 2</option>
+                                <option>Opción 3</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="select2" class="form-label">Select Pequeño</label>
+                            <select class="form-select form-select-sm" id="select2">
+                                <option>Opción 1</option>
+                                <option>Opción 2</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="textarea1" class="form-label">Textarea</label>
+                            <textarea class="form-control" id="textarea1" rows="3" placeholder="Ingrese descripción..."></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="check1">
+                                <label class="form-check-label" for="check1">
+                                    Checkbox ejemplo
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="radio1" id="radio1">
+                                <label class="form-check-label" for="radio1">
+                                    Radio button opción 1
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="radio1" id="radio2">
+                                <label class="form-check-label" for="radio2">
+                                    Radio button opción 2
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- TABLAS -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Tablas</h2>
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Nombre</th>
+                                <th>Email</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td>Juan Pérez</td>
+                                <td>juan@example.com</td>
+                                <td><span class="badge bg-success">Activo</span></td>
+                                <td>
+                                    <button class="btn btn-primary btn-sm me-1"><i class="fa fa-edit"></i></button>
+                                    <button class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td>María García</td>
+                                <td>maria@example.com</td>
+                                <td><span class="badge bg-warning">Pendiente</span></td>
+                                <td>
+                                    <button class="btn btn-primary btn-sm me-1"><i class="fa fa-edit"></i></button>
+                                    <button class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>3</td>
+                                <td>Carlos López</td>
+                                <td>carlos@example.com</td>
+                                <td><span class="badge bg-danger">Inactivo</span></td>
+                                <td>
+                                    <button class="btn btn-primary btn-sm me-1"><i class="fa fa-edit"></i></button>
+                                    <button class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- ALERTAS -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Alertas</h2>
+        <div class="alert alert-success" role="alert">
+            <strong>¡Éxito!</strong> La operación se completó correctamente.
+        </div>
+        <div class="alert alert-info" role="alert">
+            <strong>Información:</strong> Este es un mensaje informativo.
+        </div>
+        <div class="alert alert-warning" role="alert">
+            <strong>Advertencia:</strong> Debes revisar esta información.
+        </div>
+        <div class="alert alert-danger" role="alert">
+            <strong>Error:</strong> Ocurrió un problema al procesar la solicitud.
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- BADGES -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Badges</h2>
+        <div class="card">
+            <div class="card-body">
+                <span class="badge bg-primary me-2">Primary</span>
+                <span class="badge bg-secondary me-2">Secondary</span>
+                <span class="badge bg-success me-2">Success</span>
+                <span class="badge bg-warning me-2">Warning</span>
+                <span class="badge bg-danger me-2">Danger</span>
+                <span class="badge bg-info me-2">Info</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- CARDS -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                Card con Header
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">Título de la Card</h5>
+                <p class="card-text">Contenido de la card con texto de ejemplo. Los espacios y tamaños están optimizados.</p>
+                <a href="#" class="btn btn-primary btn-sm">Ver más</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Card Simple</h5>
+                <p class="card-text">Card sin header. Perfecta para información resumida.</p>
+                <button class="btn btn-outline-primary btn-sm">Acción</button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                Estadísticas
+            </div>
+            <div class="card-body">
+                <h3 class="mb-0">1,234</h3>
+                <small class="text-muted">Total de registros</small>
+            </div>
+            <div class="card-footer">
+                <small><i class="fa fa-clock me-1"></i>Actualizado hace 5 min</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- PAGINACIÓN -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Paginación</h2>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="Ejemplo de paginación">
+                    <ul class="pagination mb-0">
+                        <li class="page-item disabled">
+                            <a class="page-link" href="#" tabindex="-1">Anterior</a>
+                        </li>
+                        <li class="page-item"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item active"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item"><a class="page-link" href="#">4</a></li>
+                        <li class="page-item"><a class="page-link" href="#">5</a></li>
+                        <li class="page-item">
+                            <a class="page-link" href="#">Siguiente</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- BREADCRUMB -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Breadcrumb</h2>
+        <div class="card">
+            <div class="card-body">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="#">Inicio</a></li>
+                        <li class="breadcrumb-item"><a href="#">Clientes</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Detalle</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr class="my-4">
+
+<!-- COMPARACIÓN -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-3">Comparación de Espaciados</h2>
+        <div class="card">
+            <div class="card-header">
+                Antes vs Ahora
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Elemento</th>
+                            <th>Antes</th>
+                            <th>Ahora</th>
+                            <th>Reducción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Font Size Base</td>
+                            <td>16px</td>
+                            <td>13px</td>
+                            <td class="text-success">-19%</td>
+                        </tr>
+                        <tr>
+                            <td>Button Padding</td>
+                            <td>0.5rem × 1rem</td>
+                            <td>0.375rem × 0.75rem</td>
+                            <td class="text-success">-25%</td>
+                        </tr>
+                        <tr>
+                            <td>Card Padding</td>
+                            <td>1.5rem</td>
+                            <td>1rem</td>
+                            <td class="text-success">-33%</td>
+                        </tr>
+                        <tr>
+                            <td>Table Cell Padding</td>
+                            <td>0.75rem</td>
+                            <td>0.5rem</td>
+                            <td class="text-success">-33%</td>
+                        </tr>
+                        <tr>
+                            <td>Sidebar Width</td>
+                            <td>260px</td>
+                            <td>220px</td>
+                            <td class="text-success">-15%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <strong><i class="fa fa-info-circle me-2"></i>Nota:</strong> 
+            Esta guía de estilos muestra todos los componentes afectados por el nuevo tema formal. 
+            Los cambios se aplican automáticamente en todo el sistema.
+        </div>
+    </div>
+</div>

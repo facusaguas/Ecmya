@@ -12,8 +12,15 @@ public static class InfrastructureServiceExtensions
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddDbContext<AppDbContext>(options =>
-            options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));
+        // Registrar el interceptor como singleton
+        services.AddSingleton<DateTimeInterceptor>();
+        
+        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
+        {
+            options.UseNpgsql(configuration.GetConnectionString("DefaultConnection"));
+            // Usar la instancia del DI container en lugar de crear una nueva
+            options.AddInterceptors(serviceProvider.GetRequiredService<DateTimeInterceptor>());
+        });
 
         services.AddScoped<IEncryptionService, AesEncryptionService>();
 

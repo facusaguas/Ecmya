@@ -32,4 +32,12 @@ public interface IExcelProcessingService
     /// <param name="filePath">Physical path to the Excel file</param>
     /// <returns>CUIL string or null if not found</returns>
     Task<string?> ExtractCuilFromExcelAsync(string filePath);
+
+    /// <summary>
+    /// Extracts period (month/year) from an Excel file
+    /// Searches for date patterns, period cells, and header information
+    /// </summary>
+    /// <param name="filePath">Physical path to the Excel file</param>
+    /// <returns>Tuple with (month, year) or null if not found</returns>
+    Task<(int? month, int? year)?> ExtractPeriodFromExcelAsync(string filePath);
 }
