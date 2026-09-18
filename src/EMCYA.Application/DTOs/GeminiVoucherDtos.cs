@@ -7,6 +7,8 @@ namespace EMCYA.Application.DTOs;
 /// </summary>
 public class GeminiVoucherResponseDto
 {
+    // ===== IDENTIFICACIÓN DEL COMPROBANTE =====
+    
     /// <summary>
     /// Tipo de comprobante (Factura A, Factura B, Factura C, Ticket, Recibo, etc.)
     /// </summary>
@@ -14,82 +16,166 @@ public class GeminiVoucherResponseDto
     public string? TipoComprobante { get; set; }
 
     /// <summary>
-    /// Número de comprobante
+    /// Punto de venta (primeros dígitos del número de comprobante)
     /// </summary>
-    [JsonPropertyName("numero_comprobante")]
-    public string? NumeroComprobante { get; set; }
+    [JsonPropertyName("punto_venta")]
+    public string? PuntoVenta { get; set; }
+
+    /// <summary>
+    /// Número de comprobante (sin el punto de venta)
+    /// </summary>
+    [JsonPropertyName("numero")]
+    public string? Numero { get; set; }
+
+    /// <summary>
+    /// Punto de registración
+    /// </summary>
+    [JsonPropertyName("punto_registracion")]
+    public string? PuntoRegistracion { get; set; }
 
     /// <summary>
     /// Fecha del comprobante en formato dd/MM/yyyy
     /// </summary>
-    [JsonPropertyName("fecha")]
-    public string? Fecha { get; set; }
+    [JsonPropertyName("fecha_emision")]
+    public string? FechaEmision { get; set; }
+
+    // ===== DATOS DEL PROVEEDOR/CLIENTE =====
 
     /// <summary>
-    /// Nombre o razón social del proveedor/vendedor
+    /// Número de documento del proveedor (CUIT/CUIL)
     /// </summary>
-    [JsonPropertyName("proveedor")]
-    public string? Proveedor { get; set; }
+    [JsonPropertyName("numero_documento_cliente")]
+    public string? NumeroDocumentoCliente { get; set; }
 
     /// <summary>
-    /// CUIT del proveedor
+    /// Razón social o nombre del proveedor
     /// </summary>
-    [JsonPropertyName("cuit_proveedor")]
-    public string? CuitProveedor { get; set; }
+    [JsonPropertyName("razon_social_cliente")]
+    public string? RazonSocialCliente { get; set; }
 
     /// <summary>
-    /// Dirección del proveedor
+    /// Situación de IVA del proveedor (Responsable Inscripto, Monotributista, Exento, etc.)
     /// </summary>
-    [JsonPropertyName("direccion_proveedor")]
-    public string? DireccionProveedor { get; set; }
+    [JsonPropertyName("situacion_iva_cliente")]
+    public string? SituacionIvaCliente { get; set; }
+
+    // ===== CONCEPTOS Y CLASIFICACIÓN =====
 
     /// <summary>
-    /// Condición de IVA del proveedor
+    /// Código de concepto
     /// </summary>
-    [JsonPropertyName("condicion_iva_proveedor")]
-    public string? CondicionIvaProveedor { get; set; }
+    [JsonPropertyName("codigo_concepto")]
+    public string? CodigoConcepto { get; set; }
 
     /// <summary>
-    /// Subtotal sin IVA (neto gravado)
+    /// Tasa de IVA para inscriptos (puede ser vacío si hay múltiples tasas)
     /// </summary>
-    [JsonPropertyName("subtotal")]
-    public decimal? Subtotal { get; set; }
+    [JsonPropertyName("tasa_iva_inscripto")]
+    public string? TasaIvaInscripto { get; set; }
+
+    // ===== MONTOS GENERALES =====
 
     /// <summary>
-    /// Monto de IVA
+    /// Importe exento de IVA
     /// </summary>
-    [JsonPropertyName("iva")]
-    public decimal? Iva { get; set; }
+    [JsonPropertyName("importe_exento")]
+    public decimal? ImporteExento { get; set; }
 
     /// <summary>
-    /// Porcentaje de IVA aplicado (10.5, 21, 27, etc.)
+    /// Impuestos internos o conceptos no gravados
     /// </summary>
-    [JsonPropertyName("porcentaje_iva")]
-    public decimal? PorcentajeIva { get; set; }
+    [JsonPropertyName("impuestos_internos_no_gravado")]
+    public decimal? ImpuestosInternosNoGravado { get; set; }
 
     /// <summary>
-    /// Otros impuestos o percepciones
+    /// Importe neto total (suma de todos los netos gravados)
     /// </summary>
-    [JsonPropertyName("otros_impuestos")]
-    public decimal? OtrosImpuestos { get; set; }
+    [JsonPropertyName("importe_neto")]
+    public decimal? ImporteNeto { get; set; }
 
     /// <summary>
-    /// Total del comprobante
+    /// IVA total para inscriptos
     /// </summary>
-    [JsonPropertyName("total")]
-    public decimal? Total { get; set; }
+    [JsonPropertyName("iva_inscripto")]
+    public decimal? IvaInscripto { get; set; }
 
     /// <summary>
-    /// Descripción o concepto principal del comprobante
+    /// Importe total del comprobante
     /// </summary>
-    [JsonPropertyName("descripcion")]
-    public string? Descripcion { get; set; }
+    [JsonPropertyName("importe_total_comprobante")]
+    public decimal? ImporteTotalComprobante { get; set; }
+
+    // ===== OTROS IMPUESTOS Y PERCEPCIONES =====
 
     /// <summary>
-    /// Forma de pago (Efectivo, Tarjeta, Transferencia, etc.)
+    /// TEM - Tasa Municipal
     /// </summary>
-    [JsonPropertyName("forma_pago")]
-    public string? FormaPago { get; set; }
+    [JsonPropertyName("tem")]
+    public decimal? Tem { get; set; }
+
+    /// <summary>
+    /// IBB - Ingresos Brutos
+    /// </summary>
+    [JsonPropertyName("ibb")]
+    public decimal? Ibb { get; set; }
+
+    /// <summary>
+    /// Percepción de IVA
+    /// </summary>
+    [JsonPropertyName("iva_percepcion")]
+    public decimal? IvaPercepcion { get; set; }
+
+    /// <summary>
+    /// IMP NAC - Impuestos Nacionales
+    /// </summary>
+    [JsonPropertyName("imp_nac")]
+    public decimal? ImpNac { get; set; }
+
+    // ===== IVA DESGLOSADO POR ALÍCUOTA =====
+
+    /// <summary>
+    /// Monto de IVA al 21%
+    /// </summary>
+    [JsonPropertyName("iva_21")]
+    public decimal? Iva21 { get; set; }
+
+    /// <summary>
+    /// Neto gravado al 21%
+    /// </summary>
+    [JsonPropertyName("neto_21")]
+    public decimal? Neto21 { get; set; }
+
+    /// <summary>
+    /// Monto de IVA al 10.5%
+    /// </summary>
+    [JsonPropertyName("iva_10_5")]
+    public decimal? Iva10_5 { get; set; }
+
+    /// <summary>
+    /// Neto gravado al 10.5%
+    /// </summary>
+    [JsonPropertyName("neto_10_5")]
+    public decimal? Neto10_5 { get; set; }
+
+    /// <summary>
+    /// Monto de IVA al 27%
+    /// </summary>
+    [JsonPropertyName("iva_27")]
+    public decimal? Iva27 { get; set; }
+
+    /// <summary>
+    /// Neto gravado al 27%
+    /// </summary>
+    [JsonPropertyName("neto_27")]
+    public decimal? Neto27 { get; set; }
+
+    /// <summary>
+    /// Neto sin IVA (0%)
+    /// </summary>
+    [JsonPropertyName("neto_0")]
+    public decimal? Neto0 { get; set; }
+
+    // ===== INFORMACIÓN ADICIONAL =====
 
     /// <summary>
     /// Código de autorización electrónica (CAE)
@@ -102,6 +188,8 @@ public class GeminiVoucherResponseDto
     /// </summary>
     [JsonPropertyName("vencimiento_cae")]
     public string? VencimientoCae { get; set; }
+
+    // ===== METADATA DEL PROCESAMIENTO =====
 
     /// <summary>
     /// Indica si Gemini pudo procesar correctamente la imagen

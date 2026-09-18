@@ -1,3 +1,4 @@
+using EMCYA.Application.Abstractions;
 using EMCYA.Application.DTOs;
 using EMCYA.Application.Interfaces;
 using EMCYA.Application.Services;
@@ -37,7 +38,8 @@ public static class ApplicationServiceExtensions
                 provider.GetRequiredService<EMCYA.Infrastructure.Persistence.AppDbContext>(),
                 webRootPath,
                 configuration,
-                provider.GetRequiredService<ILogger<VoucherImageService>>()
+                provider.GetRequiredService<ILogger<VoucherImageService>>(),
+                provider.GetRequiredService<IPdfImageExtractorService>()
             )
         );
         
@@ -62,6 +64,9 @@ public static class ApplicationServiceExtensions
         
         // Register Voucher Processing Background Service for Hangfire jobs
         services.AddScoped<VoucherProcessingBackgroundService>();
+        
+        // Register PDF Image Extractor Service for processing PDF vouchers
+        services.AddScoped<IPdfImageExtractorService, PdfImageExtractorService>();
         
         // Register HttpClient for n8n webhook integration and Gemini API
         services.AddHttpClient();

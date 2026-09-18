@@ -79,6 +79,11 @@ public class VoucherImageDto
     public string FilePath { get; set; } = string.Empty;
     public DateTime UploadedAt { get; set; }
     
+    // Información sobre origen del archivo
+    public bool IsFromPdf { get; set; }
+    public string? SourcePdfFileName { get; set; }
+    public int? PdfPageNumber { get; set; }
+    
     // Datos extraídos por IA
     public decimal? AiExtractedTotal { get; set; }
     public decimal? AiConfidence { get; set; }

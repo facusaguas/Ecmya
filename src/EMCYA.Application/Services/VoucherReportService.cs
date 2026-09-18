@@ -183,7 +183,7 @@ public class VoucherReportService : IVoucherReportService
                 Year = dto.Year,
                 CreatedAt = DateTime.UtcNow,
                 Status = "Nuevo",
-                TotalImagesUploaded = files.Count,
+                TotalImagesUploaded = 0, // Se actualizará después de guardar las imágenes
                 CreatedBy = "Admin" // TODO: Get from current user
             };
 
@@ -193,7 +193,7 @@ public class VoucherReportService : IVoucherReportService
             _logger.LogInformation("Created voucher report {ReportId} for client {ClientId}", 
                 report.Id, dto.ClientId);
 
-            // Guardar imágenes
+            // Guardar imágenes (incluye extracción de PDFs)
             var (imageSuccess, imageError) = await _imageService.SaveImagesAsync(
                 report.Id,
                 dto.ClientId,
@@ -209,6 +209,19 @@ public class VoucherReportService : IVoucherReportService
                 await _db.SaveChangesAsync();
                 return (false, $"Error al subir las imágenes: {imageError}", null);
             }
+
+            // Actualizar contador con el número REAL de imágenes guardadas
+            // (incluye imágenes extraídas de PDFs)
+            var totalImages = await _db.Set<VoucherImage>()
+                .Where(vi => vi.VoucherReportId == report.Id)
+                .CountAsync();
+            
+            report.TotalImagesUploaded = totalImages;
+            await _db.SaveChangesAsync();
+
+            _logger.LogInformation(
+                "Report {ReportId} created with {TotalImages} images ({FileCount} files uploaded)",
+                report.Id, totalImages, files.Count);
 
             return (true, null, report.Id);
         }
@@ -263,9 +276,18 @@ public class VoucherReportService : IVoucherReportService
                 if (!imageSuccess)
                     return (false, $"Reporte actualizado pero ocurrió un error al subir las imágenes: {imageError}");
 
-                // Actualizar contador de imágenes
-                report.TotalImagesUploaded += files.Count;
+                // Actualizar contador con el número REAL de imágenes
+                // (incluye imágenes extraídas de PDFs)
+                var totalImages = await _db.Set<VoucherImage>()
+                    .Where(vi => vi.VoucherReportId == report.Id)
+                    .CountAsync();
+                
+                report.TotalImagesUploaded = totalImages;
                 await _db.SaveChangesAsync();
+                
+                _logger.LogInformation(
+                    "Report {ReportId} updated. Total images: {TotalImages} ({FileCount} files added)",
+                    report.Id, totalImages, files.Count);
             }
 
             return (true, null);

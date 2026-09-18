@@ -58,6 +58,27 @@ public class VoucherProcessingBackgroundService
             // Cambiar estado a "Procesando"
             await _voucherReportService.UpdateStatusAsync(reportId, "Procesando");
 
+            // Contar cuántas imágenes provienen de PDFs
+            var pdfSourcedImages = report.Images.Where(img => img.IsFromPdf).ToList();
+            var directImages = report.Images.Where(img => !img.IsFromPdf).ToList();
+            
+            if (pdfSourcedImages.Any())
+            {
+                var pdfGroups = pdfSourcedImages
+                    .GroupBy(img => img.SourcePdfFileName)
+                    .Select(g => new { PdfName = g.Key, PageCount = g.Count() })
+                    .ToList();
+                
+                _logger.LogInformation(
+                    "Report {ReportId} contains {DirectImageCount} direct images and {PdfImageCount} images from {PdfCount} PDF(s): {PdfDetails}",
+                    reportId,
+                    directImages.Count,
+                    pdfSourcedImages.Count,
+                    pdfGroups.Count,
+                    string.Join(", ", pdfGroups.Select(g => $"{g.PdfName} ({g.PageCount} pages)"))
+                );
+            }
+
             // Preparar lista de imágenes con sus rutas físicas
             var imagesToProcess = new List<(int ImageId, string FilePath, string FileName)>();
 
@@ -66,7 +87,12 @@ public class VoucherProcessingBackgroundService
                 var physicalPath = await _voucherImageService.GetImagePhysicalPathAsync(image.Id);
                 if (!string.IsNullOrEmpty(physicalPath) && System.IO.File.Exists(physicalPath))
                 {
-                    imagesToProcess.Add((image.Id, physicalPath, image.FileName));
+                    // Agregar información adicional si viene de PDF
+                    var displayName = image.IsFromPdf 
+                        ? $"{image.SourcePdfFileName} - Página {image.PdfPageNumber}"
+                        : image.FileName;
+                    
+                    imagesToProcess.Add((image.Id, physicalPath, displayName));
                 }
                 else
                 {
@@ -102,10 +128,10 @@ public class VoucherProcessingBackgroundService
                 .Select(r => new AiExtractedDataDto
                 {
                     ImageId = r.ImageId,
-                    ExtractedTotal = r.Success && r.ExtractedData != null ? r.ExtractedData.Total : null,
+                    ExtractedTotal = r.Success && r.ExtractedData != null ? r.ExtractedData.ImporteTotalComprobante : null,
                     Confidence = r.Success && r.ExtractedData != null ? r.ExtractedData.Confianza : null,
-                    ExtractedDate = r.Success && r.ExtractedData != null ? ParseDate(r.ExtractedData.Fecha) : null,
-                    ExtractedVendor = r.Success && r.ExtractedData != null ? r.ExtractedData.Proveedor : null,
+                    ExtractedDate = r.Success && r.ExtractedData != null ? ParseDate(r.ExtractedData.FechaEmision) : null,
+                    ExtractedVendor = r.Success && r.ExtractedData != null ? r.ExtractedData.RazonSocialCliente : null,
                     Error = !r.Success ? r.Error : (r.ExtractedData?.MensajeError)
                 })
                 .ToList();
@@ -134,8 +160,8 @@ public class VoucherProcessingBackgroundService
 
             // Calcular totales
             var totalAmount = results
-                .Where(r => r.Success && r.ExtractedData?.Total != null)
-                .Sum(r => r.ExtractedData!.Total!.Value);
+                .Where(r => r.Success && r.ExtractedData?.ImporteTotalComprobante != null)
+                .Sum(r => r.ExtractedData!.ImporteTotalComprobante!.Value);
 
             var successCount = results.Count(r => r.Success);
             var errorCount = results.Count(r => !r.Success);
@@ -187,10 +213,10 @@ public class VoucherProcessingBackgroundService
                 new AiExtractedDataDto
                 {
                     ImageId = imageId,
-                    ExtractedTotal = extractedData.Total,
+                    ExtractedTotal = extractedData.ImporteTotalComprobante,
                     Confidence = extractedData.Confianza,
-                    ExtractedDate = ParseDate(extractedData.Fecha),
-                    ExtractedVendor = extractedData.Proveedor,
+                    ExtractedDate = ParseDate(extractedData.FechaEmision),
+                    ExtractedVendor = extractedData.RazonSocialCliente,
                     Error = extractedData.MensajeError
                 }
             };
@@ -198,7 +224,7 @@ public class VoucherProcessingBackgroundService
             await _voucherReportService.SaveAiExtractedDataAsync(reportId, aiData);
 
             _logger.LogInformation("Image {ImageId} processed successfully. Total: {Total}", 
-                imageId, extractedData.Total);
+                imageId, extractedData.ImporteTotalComprobante);
         }
         catch (Exception ex)
         {

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace EMCYA.Domain.Entities;
 
 /// <summary>
@@ -12,6 +14,16 @@ public class VoucherImage
     public string Extension { get; set; } = string.Empty;
     public string FilePath { get; set; } = string.Empty;
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+    
+    // Información sobre origen del archivo
+    [Column("is_from_pdf")]
+    public bool IsFromPdf { get; set; } // Indica si esta imagen fue extraída de un PDF
+    
+    [Column("source_pdf_file_name")]
+    public string? SourcePdfFileName { get; set; } // Nombre del PDF original
+    
+    [Column("pdf_page_number")]
+    public int? PdfPageNumber { get; set; } // Número de página del PDF (1-based)
     
     // Datos extraídos por IA
     public decimal? AiExtractedTotal { get; set; }

@@ -27,25 +27,45 @@ IMPORTANTE:
 - Si un campo no se puede leer o no existe, usa null
 - Los montos deben ser números decimales (usar punto como separador decimal)
 - Las fechas deben estar en formato dd/MM/yyyy
+- Si hay múltiples alícuotas de IVA (10.5%, 21%, 27%), extrae cada una por separado
 
 Estructura JSON requerida:
 {
     ""tipo_comprobante"": ""string (Factura A, Factura B, Factura C, Ticket, Recibo, Nota de Crédito, etc.)"",
-    ""numero_comprobante"": ""string (número completo incluyendo punto de venta)"",
-    ""fecha"": ""string (dd/MM/yyyy)"",
-    ""proveedor"": ""string (nombre o razón social del emisor)"",
-    ""cuit_proveedor"": ""string (CUIT del emisor, formato XX-XXXXXXXX-X)"",
-    ""direccion_proveedor"": ""string"",
-    ""condicion_iva_proveedor"": ""string (Responsable Inscripto, Monotributista, etc.)"",
-    ""subtotal"": ""decimal (neto gravado, sin IVA)"",
-    ""iva"": ""decimal (monto del IVA)"",
-    ""porcentaje_iva"": ""decimal (10.5, 21, 27, etc.)"",
-    ""otros_impuestos"": ""decimal (percepciones, impuestos internos, etc.)"",
-    ""total"": ""decimal (monto total)"",
-    ""descripcion"": ""string (concepto principal o descripción breve de los items)"",
-    ""forma_pago"": ""string (Efectivo, Tarjeta, Transferencia, Cuenta Corriente, etc.)"",
+    ""punto_venta"": ""string (primeros dígitos del número de comprobante, ej: 0001)"",
+    ""numero"": ""string (número de comprobante sin el punto de venta)"",
+    ""punto_registracion"": ""string (punto de registración si aplica)"",
+    ""fecha_emision"": ""string (fecha del comprobante en formato dd/MM/yyyy)"",
+    
+    ""numero_documento_cliente"": ""string (CUIT/CUIL del proveedor/emisor, formato XX-XXXXXXXX-X)"",
+    ""razon_social_cliente"": ""string (nombre o razón social del emisor)"",
+    ""situacion_iva_cliente"": ""string (Responsable Inscripto, Monotributista, Exento, etc.)"",
+    
+    ""codigo_concepto"": ""string (código de concepto si existe)"",
+    ""tasa_iva_inscripto"": ""string (tasa de IVA general si solo hay una, ej: 21%, 10.5%)"",
+    
+    ""importe_exento"": ""decimal (importe exento de IVA)"",
+    ""impuestos_internos_no_gravado"": ""decimal (impuestos internos o conceptos no gravados)"",
+    ""importe_neto"": ""decimal (suma total de netos gravados)"",
+    ""iva_inscripto"": ""decimal (IVA total)"",
+    ""importe_total_comprobante"": ""decimal (monto total del comprobante)"",
+    
+    ""tem"": ""decimal (Tasa Municipal)"",
+    ""ibb"": ""decimal (Ingresos Brutos)"",
+    ""iva_percepcion"": ""decimal (Percepción de IVA)"",
+    ""imp_nac"": ""decimal (Impuestos Nacionales)"",
+    
+    ""iva_21"": ""decimal (monto de IVA al 21% si está desglosado)"",
+    ""neto_21"": ""decimal (neto gravado al 21%)"",
+    ""iva_10_5"": ""decimal (monto de IVA al 10.5% si está desglosado)"",
+    ""neto_10_5"": ""decimal (neto gravado al 10.5%)"",
+    ""iva_27"": ""decimal (monto de IVA al 27% si está desglosado)"",
+    ""neto_27"": ""decimal (neto gravado al 27%)"",
+    ""neto_0"": ""decimal (neto sin IVA / 0%)"",
+    
     ""cae"": ""string (Código de Autorización Electrónica)"",
-    ""vencimiento_cae"": ""string (dd/MM/yyyy)"",
+    ""vencimiento_cae"": ""string (fecha de vencimiento del CAE en formato dd/MM/yyyy)"",
+    
     ""procesado_correctamente"": ""boolean (true si pudiste leer los datos principales)"",
     ""mensaje_error"": ""string (si hay problemas con la imagen o no es un comprobante)"",
     ""confianza"": ""decimal (0-100, tu nivel de confianza en la extracción)""
@@ -142,7 +162,7 @@ Analiza la imagen y devuelve el JSON:";
                 });
 
                 _logger.LogInformation("Processed image {ImageId}: Success={Success}, Total={Total}",
-                    imageId, extractedData.ProcesadoCorrectamente, extractedData.Total);
+                    imageId, extractedData.ProcesadoCorrectamente, extractedData.ImporteTotalComprobante);
             }
             catch (Exception ex)
             {

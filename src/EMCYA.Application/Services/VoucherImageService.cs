@@ -1,3 +1,4 @@
+using EMCYA.Application.Abstractions;
 using EMCYA.Application.Interfaces;
 using EMCYA.Domain.Entities;
 using EMCYA.Infrastructure.Persistence;
@@ -15,25 +16,34 @@ public class VoucherImageService : IVoucherImageService
     private readonly string _webRootPath;
     private readonly bool _useDockerVolume;
     private readonly ILogger<VoucherImageService> _logger;
+    private readonly IPdfImageExtractorService _pdfExtractor;
     
-    // Extensiones permitidas (solo imágenes)
-    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+    // Extensiones permitidas (imágenes + PDF)
+    private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".tif", ".webp"
     };
     
-    // Tamaño máximo: 20 MB por imagen
-    private const long MaxFileSize = 20 * 1024 * 1024;
+    private static readonly HashSet<string> AllowedPdfExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".pdf"
+    };
+    
+    // Tamaño máximo: 20 MB por imagen, 50 MB por PDF
+    private const long MaxImageFileSize = 20 * 1024 * 1024;
+    private const long MaxPdfFileSize = 50 * 1024 * 1024;
 
     public VoucherImageService(
         AppDbContext db, 
         string webRootPath, 
         IConfiguration configuration,
-        ILogger<VoucherImageService> logger)
+        ILogger<VoucherImageService> logger,
+        IPdfImageExtractorService pdfExtractor)
     {
         _db = db;
         _webRootPath = webRootPath;
         _logger = logger;
+        _pdfExtractor = pdfExtractor;
         
         // Leer configuración
         var storagePath = configuration["FileUpload:VoucherStoragePath"];
@@ -111,88 +121,234 @@ public class VoucherImageService : IVoucherImageService
             foreach (var file in files)
             {
                 // Validar archivo
-                var validationError = ValidateImage(file);
+                var validationError = ValidateFile(file);
                 if (validationError != null)
                 {
                     RollbackPhysicalFiles(savedPhysicalFiles);
                     return (false, validationError);
                 }
 
-                // Crear estructura de directorios: uploads/vouchers/{clientId}/{year}/{month}/images
-                var directoryPath = Path.Combine(
-                    _uploadsPath, 
-                    clientId.ToString(), 
-                    year.ToString(), 
-                    month.ToString("D2"),
-                    "images"
-                );
-                
-                try
-                {
-                    if (!Directory.Exists(directoryPath))
-                    {
-                        Directory.CreateDirectory(directoryPath);
-                        _logger.LogInformation("Created directory: {Path}", directoryPath);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    RollbackPhysicalFiles(savedPhysicalFiles);
-                    return (false, $"Error creando directorio '{directoryPath}': {ex.Message}");
-                }
-
-                // Generar nombre único
                 var extension = Path.GetExtension(file.FileName);
-                var originalFileName = Path.GetFileNameWithoutExtension(file.FileName);
-                var uniqueFileName = $"{originalFileName}_{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid():N}{extension}";
-                var physicalPath = Path.Combine(directoryPath, uniqueFileName);
+                var isPdf = AllowedPdfExtensions.Contains(extension);
 
-                // Guardar archivo en disco
-                try
+                if (isPdf)
                 {
-                    using (var stream = new FileStream(physicalPath, FileMode.Create, FileAccess.Write))
-                    {
-                        await file.CopyToAsync(stream);
-                        await stream.FlushAsync();
-                    }
+                    // ===== PROCESAMIENTO DE PDF =====
+                    _logger.LogInformation("Processing PDF file: {FileName}", file.FileName);
 
-                    if (!File.Exists(physicalPath))
+                    // Crear directorio temporal para extraer imágenes del PDF
+                    var tempPdfDir = Path.Combine(
+                        _uploadsPath,
+                        clientId.ToString(),
+                        year.ToString(),
+                        month.ToString("D2"),
+                        "temp_pdf_" + Guid.NewGuid().ToString("N")
+                    );
+
+                    try
+                    {
+                        Directory.CreateDirectory(tempPdfDir);
+
+                        // Guardar el PDF temporalmente
+                        var tempPdfPath = Path.Combine(tempPdfDir, file.FileName);
+                        using (var stream = new FileStream(tempPdfPath, FileMode.Create, FileAccess.Write))
+                        {
+                            await file.CopyToAsync(stream);
+                            await stream.FlushAsync();
+                        }
+
+                        savedPhysicalFiles.Add(tempPdfPath);
+
+                        // Extraer imágenes del PDF
+                        var baseNameWithoutExt = Path.GetFileNameWithoutExtension(file.FileName);
+                        var extractedImages = await _pdfExtractor.ExtractImagesFromPdfAsync(
+                            tempPdfPath,
+                            tempPdfDir,
+                            baseNameWithoutExt
+                        );
+
+                        if (extractedImages.Count == 0)
+                        {
+                            RollbackPhysicalFiles(savedPhysicalFiles);
+                            return (false, $"No se pudieron extraer imágenes del PDF '{file.FileName}'. El PDF podría estar vacío o corrupto.");
+                        }
+
+                        _logger.LogInformation("Extracted {Count} images from PDF: {FileName}",
+                            extractedImages.Count, file.FileName);
+
+                        // Mover las imágenes extraídas al directorio final
+                        var finalImagesDir = Path.Combine(
+                            _uploadsPath,
+                            clientId.ToString(),
+                            year.ToString(),
+                            month.ToString("D2"),
+                            "images"
+                        );
+
+                        if (!Directory.Exists(finalImagesDir))
+                        {
+                            Directory.CreateDirectory(finalImagesDir);
+                        }
+
+                        var pageNumber = 1;
+                        foreach (var extractedImagePath in extractedImages)
+                        {
+                            try
+                            {
+                                var extractedFileName = Path.GetFileName(extractedImagePath);
+                                var extractedExtension = Path.GetExtension(extractedImagePath);
+                                var uniqueFileName = $"{baseNameWithoutExt}_page{pageNumber}_{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid():N}{extractedExtension}";
+                                var finalImagePath = Path.Combine(finalImagesDir, uniqueFileName);
+
+                                // Mover imagen extraída al directorio final
+                                File.Move(extractedImagePath, finalImagePath);
+                                savedPhysicalFiles.Add(finalImagePath);
+
+                                // Crear ruta relativa para BD
+                                string relativePath;
+                                if (_useDockerVolume)
+                                {
+                                    relativePath = $"/vouchers/{clientId}/{year}/{month:D2}/images/{uniqueFileName}";
+                                }
+                                else
+                                {
+                                    relativePath = $"/uploads/vouchers/{clientId}/{year}/{month:D2}/images/{uniqueFileName}";
+                                }
+
+                                // Crear registro en BD para cada imagen extraída
+                                var voucherImage = new VoucherImage
+                                {
+                                    VoucherReportId = reportId,
+                                    FileName = $"{file.FileName} - Página {pageNumber}",
+                                    Extension = extractedExtension,
+                                    FilePath = relativePath,
+                                    UploadedAt = DateTime.UtcNow,
+                                    IsFromPdf = true,
+                                    SourcePdfFileName = file.FileName,
+                                    PdfPageNumber = pageNumber
+                                };
+
+                                savedImages.Add(voucherImage);
+                                pageNumber++;
+
+                                _logger.LogDebug("Moved extracted image from PDF page {Page}: {Path}",
+                                    voucherImage.PdfPageNumber, finalImagePath);
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogError(ex, "Error processing extracted image: {Path}", extractedImagePath);
+                                RollbackPhysicalFiles(savedPhysicalFiles);
+                                return (false, $"Error procesando imagen extraída del PDF: {ex.Message}");
+                            }
+                        }
+
+                        // Limpiar directorio temporal (eliminar PDF temporal)
+                        try
+                        {
+                            if (File.Exists(tempPdfPath))
+                            {
+                                File.Delete(tempPdfPath);
+                            }
+                            if (Directory.Exists(tempPdfDir))
+                            {
+                                Directory.Delete(tempPdfDir, true);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Could not clean up temporary PDF directory: {Dir}", tempPdfDir);
+                        }
+
+                        _logger.LogInformation("Successfully processed PDF '{FileName}' with {Count} pages",
+                            file.FileName, extractedImages.Count);
+                    }
+                    catch (Exception ex)
                     {
                         RollbackPhysicalFiles(savedPhysicalFiles);
-                        return (false, $"Error: La imagen no se guardó correctamente en '{physicalPath}'");
+                        _logger.LogError(ex, "Error processing PDF: {FileName}", file.FileName);
+                        return (false, $"Error procesando PDF '{file.FileName}': {ex.Message}");
                     }
-
-                    savedPhysicalFiles.Add(physicalPath);
-                    _logger.LogDebug("Saved image to disk: {Path}", physicalPath);
-                }
-                catch (Exception ex)
-                {
-                    RollbackPhysicalFiles(savedPhysicalFiles);
-                    return (false, $"Error guardando imagen '{file.FileName}': {ex.Message}");
-                }
-
-                // Crear ruta relativa para BD
-                string relativePath;
-                if (_useDockerVolume)
-                {
-                    relativePath = $"/vouchers/{clientId}/{year}/{month:D2}/images/{uniqueFileName}";
                 }
                 else
                 {
-                    relativePath = $"/uploads/vouchers/{clientId}/{year}/{month:D2}/images/{uniqueFileName}";
+                    // ===== PROCESAMIENTO DE IMAGEN NORMAL =====
+                    
+                    // Crear estructura de directorios: uploads/vouchers/{clientId}/{year}/{month}/images
+                    var directoryPath = Path.Combine(
+                        _uploadsPath,
+                        clientId.ToString(),
+                        year.ToString(),
+                        month.ToString("D2"),
+                        "images"
+                    );
+
+                    try
+                    {
+                        if (!Directory.Exists(directoryPath))
+                        {
+                            Directory.CreateDirectory(directoryPath);
+                            _logger.LogInformation("Created directory: {Path}", directoryPath);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        RollbackPhysicalFiles(savedPhysicalFiles);
+                        return (false, $"Error creando directorio '{directoryPath}': {ex.Message}");
+                    }
+
+                    // Generar nombre único
+                    var originalFileName = Path.GetFileNameWithoutExtension(file.FileName);
+                    var uniqueFileName = $"{originalFileName}_{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid():N}{extension}";
+                    var physicalPath = Path.Combine(directoryPath, uniqueFileName);
+
+                    // Guardar archivo en disco
+                    try
+                    {
+                        using (var stream = new FileStream(physicalPath, FileMode.Create, FileAccess.Write))
+                        {
+                            await file.CopyToAsync(stream);
+                            await stream.FlushAsync();
+                        }
+
+                        if (!File.Exists(physicalPath))
+                        {
+                            RollbackPhysicalFiles(savedPhysicalFiles);
+                            return (false, $"Error: La imagen no se guardó correctamente en '{physicalPath}'");
+                        }
+
+                        savedPhysicalFiles.Add(physicalPath);
+                        _logger.LogDebug("Saved image to disk: {Path}", physicalPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        RollbackPhysicalFiles(savedPhysicalFiles);
+                        return (false, $"Error guardando imagen '{file.FileName}': {ex.Message}");
+                    }
+
+                    // Crear ruta relativa para BD
+                    string relativePath;
+                    if (_useDockerVolume)
+                    {
+                        relativePath = $"/vouchers/{clientId}/{year}/{month:D2}/images/{uniqueFileName}";
+                    }
+                    else
+                    {
+                        relativePath = $"/uploads/vouchers/{clientId}/{year}/{month:D2}/images/{uniqueFileName}";
+                    }
+
+                    // Crear registro en BD
+                    var voucherImage = new VoucherImage
+                    {
+                        VoucherReportId = reportId,
+                        FileName = file.FileName,
+                        Extension = extension,
+                        FilePath = relativePath,
+                        UploadedAt = DateTime.UtcNow,
+                        IsFromPdf = false
+                    };
+
+                    savedImages.Add(voucherImage);
                 }
-
-                // Crear registro en BD
-                var voucherImage = new VoucherImage
-                {
-                    VoucherReportId = reportId,
-                    FileName = file.FileName,
-                    Extension = extension,
-                    FilePath = relativePath,
-                    UploadedAt = DateTime.UtcNow
-                };
-
-                savedImages.Add(voucherImage);
             }
 
             // Guardar en base de datos
@@ -312,23 +468,42 @@ public class VoucherImageService : IVoucherImageService
         return File.Exists(physicalPath) ? physicalPath : null;
     }
 
-    private string? ValidateImage(IFormFile file)
+    private string? ValidateFile(IFormFile file)
     {
         if (file.Length == 0)
             return "El archivo está vacío";
 
-        if (file.Length > MaxFileSize)
-            return $"La imagen '{file.FileName}' excede el tamaño máximo permitido de 20 MB";
-
         var extension = Path.GetExtension(file.FileName);
-        if (string.IsNullOrEmpty(extension) || !AllowedExtensions.Contains(extension))
-            return $"La extensión '{extension}' no está permitida. Solo se permiten imágenes: {string.Join(", ", AllowedExtensions)}";
+        
+        // Validar si es una imagen
+        if (!string.IsNullOrEmpty(extension) && AllowedImageExtensions.Contains(extension))
+        {
+            if (file.Length > MaxImageFileSize)
+                return $"La imagen '{file.FileName}' excede el tamaño máximo permitido de 20 MB";
 
-        // Validar que es realmente una imagen (content type)
-        if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
-            return $"El archivo '{file.FileName}' no es una imagen válida";
+            // Validar que es realmente una imagen (content type)
+            if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                return $"El archivo '{file.FileName}' no es una imagen válida";
 
-        return null;
+            return null;
+        }
+        
+        // Validar si es un PDF
+        if (!string.IsNullOrEmpty(extension) && AllowedPdfExtensions.Contains(extension))
+        {
+            if (file.Length > MaxPdfFileSize)
+                return $"El PDF '{file.FileName}' excede el tamaño máximo permitido de 50 MB";
+
+            // Validar que es realmente un PDF (content type)
+            if (!file.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase))
+                return $"El archivo '{file.FileName}' no es un PDF válido";
+
+            return null;
+        }
+
+        // Si no es imagen ni PDF, rechazar
+        var allowedExtensions = AllowedImageExtensions.Union(AllowedPdfExtensions);
+        return $"La extensión '{extension}' no está permitida. Solo se permiten imágenes ({string.Join(", ", AllowedImageExtensions)}) y archivos PDF";
     }
 
     private void DeletePhysicalFile(string relativePath)

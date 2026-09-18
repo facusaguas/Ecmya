@@ -339,13 +339,13 @@
                         <div class="col-md-12">
                             <div class="form-set mb-3">
                                 <label>Imágenes de Comprobantes <span class="text-danger">*</span></label>
-                                <p class="text-muted small">Sube todas las imágenes escaneadas de los comprobantes. El sistema de IA extraerá automáticamente los totales.</p>
+                                <p class="text-muted small">Sube imágenes escaneadas o archivos PDF con los comprobantes. El sistema de IA extraerá automáticamente los totales de cada página.</p>
                                 <div id="myDropzone" class="dropzone">
                                     <div class="dz-message">
                                         <i class="fe fe-image" style="font-size: 48px; color: #0087F7; display: block; margin-bottom: 10px;"></i>
-                                        <span><strong>Arrastra las imágenes aquí</strong> o haz clic para seleccionar</span>
+                                        <span><strong>Arrastra imágenes o PDFs aquí</strong> o haz clic para seleccionar</span>
                                         <br>
-                                        <small class="text-muted">(Puedes subir múltiples imágenes: JPG, PNG, GIF, BMP, TIFF)</small>
+                                        <small class="text-muted">(Formatos permitidos: JPG, PNG, GIF, BMP, TIFF, PDF - Máx. 20MB por imagen, 50MB por PDF)</small>
                                     </div>
                                 </div>
                             </div>
@@ -356,9 +356,9 @@
                     <div class="row" id="archivosListSection" style="display: none;">
                         <div class="col-md-12">
                             <div class="form-set mb-3">
-                                <label>Imágenes Cargadas (<span id="imageCount">0</span>)</label>
+                                <label>Archivos Cargados (<span id="imageCount">0</span>)</label>
                                 <div class="file-list-section" id="archivosList">
-                                    <!-- Las imágenes se mostrarán aquí dinámicamente -->
+                                    <!-- Las imágenes y PDFs se mostrarán aquí dinámicamente -->
                                 </div>
                             </div>
                         </div>
@@ -441,15 +441,15 @@
                     autoProcessQueue: false,
                     uploadMultiple: true,
                     parallelUploads: 50,
-                    maxFiles: 100, // Permitir muchas imágenes
-                    maxFilesize: 20, // 20MB por imagen
-                    acceptedFiles: "image/*",
+                    maxFiles: 100, // Permitir muchos archivos (imágenes + PDFs)
+                    maxFilesize: 50, // 50MB máximo (para PDFs)
+                    acceptedFiles: "image/*,.pdf,application/pdf",
                     addRemoveLinks: true,
-                    dictDefaultMessage: "Arrastra imágenes aquí o haz clic para seleccionar",
+                    dictDefaultMessage: "Arrastra imágenes o PDFs aquí o haz clic para seleccionar",
                     dictRemoveFile: "Eliminar",
                     dictCancelUpload: "Cancelar",
                     dictMaxFilesExceeded: "No puedes subir más archivos",
-                    dictInvalidFileType: "Solo se permiten imágenes",
+                    dictInvalidFileType: "Solo se permiten imágenes y archivos PDF",
                     
                     init: function() {
                         this.on("addedfile", function(file) {
@@ -485,15 +485,27 @@
                 
                 archivosSubidos.forEach(function(file, index) {
                     const sizeKB = (file.size / 1024).toFixed(2);
+                    const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
                     const extension = file.name.split('.').pop().toLowerCase();
+                    const isPdf = extension === 'pdf';
+                    
+                    // Determinar icono y color según tipo
+                    const iconClass = isPdf ? 'fe fe-file-text' : 'fe fe-image';
+                    const iconColor = isPdf ? '#dc3545' : '#0087F7';
+                    const sizeDisplay = sizeMB > 1 ? `${sizeMB} MB` : `${sizeKB} KB`;
+                    const fileTypeLabel = isPdf ? 
+                        '<span class="badge bg-danger ms-2">PDF</span>' : 
+                        '<span class="badge bg-primary ms-2">Imagen</span>';
                     
                     const fileHtml = `
                         <div class="file-item" data-index="${index}">
                             <div class="file-item-info">
-                                <i class="fe fe-image file-item-icon"></i>
+                                <i class="${iconClass} file-item-icon" style="color: ${iconColor};"></i>
                                 <div class="file-item-details">
-                                    <div class="file-item-name">${file.name}</div>
-                                    <div class="file-item-size">${sizeKB} KB</div>
+                                    <div class="file-item-name">
+                                        ${file.name} ${fileTypeLabel}
+                                    </div>
+                                    <div class="file-item-size">${sizeDisplay}</div>
                                 </div>
                             </div>
                             <div class="file-item-actions">
