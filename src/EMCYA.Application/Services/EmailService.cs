@@ -61,7 +61,7 @@ public class EmailService : IEmailService
     /// <summary>
     /// Sends validation report email to client with attachments
     /// </summary>
-    public async Task<(bool Success, string? ErrorMessage)> SendReportValidationEmailAsync(int reportId, List<string>? ccEmails = null)
+    public async Task<(bool Success, string? ErrorMessage)> SendReportValidationEmailAsync(int reportId, List<string>? recipientEmails = null)
     {
         try
         {
@@ -76,9 +76,10 @@ public class EmailService : IEmailService
                 return (false, "Reporte no encontrado");
             }
 
-            if (string.IsNullOrEmpty(report.Client.Email))
+            // Validar que haya al menos un email destinatario
+            if (recipientEmails == null || recipientEmails.Count == 0)
             {
-                return (false, "El cliente no tiene un email configurado");
+                return (false, "Debe especificar al menos un destinatario");
             }
 
             // Get SMTP configuration
@@ -98,19 +99,33 @@ public class EmailService : IEmailService
             // Create email message
             using var message = new MailMessage();
             message.From = new MailAddress(fromEmail, fromName);
-            message.To.Add(new MailAddress(report.Client.Email));
             
-            // Add CC emails if provided
-            if (ccEmails != null && ccEmails.Count > 0)
+            // Agregar destinatarios desde la lista proporcionada
+            // El primer email será el destinatario principal (TO)
+            // Los demás irán en copia (CC)
+            bool firstEmail = true;
+            foreach (var email in recipientEmails)
             {
-                foreach (var ccEmail in ccEmails)
+                if (!string.IsNullOrWhiteSpace(email) && IsValidEmail(email))
                 {
-                    if (!string.IsNullOrWhiteSpace(ccEmail) && IsValidEmail(ccEmail))
+                    if (firstEmail)
                     {
-                        message.CC.Add(new MailAddress(ccEmail));
-                        _logger.LogInformation("Added CC: {CcEmail} for report {ReportId}", ccEmail, reportId);
+                        message.To.Add(new MailAddress(email));
+                        _logger.LogInformation("Added TO: {Email} for report {ReportId}", email, reportId);
+                        firstEmail = false;
+                    }
+                    else
+                    {
+                        message.CC.Add(new MailAddress(email));
+                        _logger.LogInformation("Added CC: {Email} for report {ReportId}", email, reportId);
                     }
                 }
+            }
+            
+            // Validar que se haya agregado al menos un destinatario válido
+            if (message.To.Count == 0)
+            {
+                return (false, "No se encontraron direcciones de email válidas");
             }
             
             var clientName = !string.IsNullOrEmpty(report.Client.Company) 
@@ -174,8 +189,8 @@ public class EmailService : IEmailService
             await smtpClient.SendMailAsync(message);
 
             _logger.LogInformation(
-                "Email sent successfully to {Email} (CC: {CcCount}) for report {ReportId}", 
-                report.Client.Email, message.CC.Count, reportId);
+                "Email sent successfully to {ToCount} recipient(s) (CC: {CcCount}) for report {ReportId}", 
+                message.To.Count, message.CC.Count, reportId);
 
             // Update report status to "Enviado" after successful email send
             report.Status = "Enviado";

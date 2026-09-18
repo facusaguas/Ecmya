@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EMCYA.Web.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize]
 public class ClientsController : Controller
 {
     private readonly IClientService _clientService;

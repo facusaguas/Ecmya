@@ -4,7 +4,7 @@ namespace EMCYA.Web;
 
 /// <summary>
 /// Filtro de autorización para el Dashboard de Hangfire
-/// Solo permite acceso a usuarios autenticados con rol Admin
+/// Permite acceso a cualquier usuario autenticado
 /// </summary>
 public class HangfireAuthorizationFilter : IDashboardAuthorizationFilter
 {
@@ -12,8 +12,7 @@ public class HangfireAuthorizationFilter : IDashboardAuthorizationFilter
     {
         var httpContext = context.GetHttpContext();
         
-        // Permitir acceso solo si el usuario está autenticado y es Admin
-        return httpContext.User.Identity?.IsAuthenticated == true 
-            && httpContext.User.IsInRole("Admin");
+        // Permitir acceso a cualquier usuario autenticado
+        return httpContext.User.Identity?.IsAuthenticated == true;
     }
 }

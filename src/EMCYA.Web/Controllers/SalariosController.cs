@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EMCYA.Web.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize]
 public class SalariosController : Controller
 {
     private readonly IClientService _clientService;
@@ -159,8 +159,26 @@ public class SalariosController : Controller
                 return NotFound(new { message = "Reporte no encontrado" });
             }
 
+            // Obtener el cliente para acceder al email principal
+            var client = await _clientService.GetByIdAsync(report.ClientId);
+            
+            // Obtener emails relacionados del cliente
             var emails = await _clientEmailService.GetByClientAsync(report.ClientId);
-            return Ok(new { emails });
+            
+            // Construir el nombre completo del cliente
+            string? primaryName = null;
+            if (client != null)
+            {
+                primaryName = !string.IsNullOrWhiteSpace(client.Company) 
+                    ? client.Company 
+                    : $"{client.FirstName} {client.LastName}".Trim();
+            }
+            
+            return Ok(new { 
+                primaryEmail = client?.Email,
+                primaryName = primaryName,
+                emails 
+            });
         }
         catch (Exception ex)
         {
@@ -178,7 +196,7 @@ public class SalariosController : Controller
             var emailService = HttpContext.RequestServices.GetRequiredService<IEmailService>();
             var (success, errorMessage) = await emailService.SendReportValidationEmailAsync(
                 request.ReportId, 
-                request.CcEmails ?? new List<string>()
+                request.RecipientEmails ?? new List<string>()
             );
             
             if (!success)
@@ -198,7 +216,7 @@ public class SalariosController : Controller
     public class SendEmailRequest
     {
         public int ReportId { get; set; }
-        public List<string>? CcEmails { get; set; }
+        public List<string>? RecipientEmails { get; set; }
     }
 
     // Endpoint para descargar un archivo

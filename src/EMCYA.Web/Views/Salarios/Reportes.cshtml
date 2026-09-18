@@ -510,6 +510,7 @@
             <div class="modal-header">
                 <h5 class="modal-title" id="validacionModalLabel">
                     <i class="fe fe-check-circle me-2"></i>Validación de Reporte MONTHLY
+                    <span class="badge bg-secondary ms-2" id="validacionStep">Paso 1 de 2</span>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -521,7 +522,8 @@
                     <p class="mt-3 text-muted">Procesando PDFs y comparando valores...</p>
                 </div>
                 
-                <div id="validacionResultados" style="display: none;">
+                <!-- STEP 1: Validación -->
+                <div id="validacionStep1" style="display: none;">
                     <!-- Resumen -->
                     <div class="alert alert-info mb-4" id="validacionResumen">
                         <h6 class="alert-heading mb-2">
@@ -534,38 +536,35 @@
                     <div class="validation-results" id="validacionLista">
                         <!-- Se llenará dinámicamente -->
                     </div>
-                    
-                    <!-- Preview del Email (solo visible si validación exitosa) -->
-                    <div id="emailPreviewSection" style="display: none;">
-                        <hr class="my-4">
-                        
-                        <!-- Selector de Emails CC -->
-                        <div class="mb-4">
-                            <h6 class="mb-3">
-                                <i class="fe fe-users me-2"></i>Destinatarios en Copia (CC)
-                            </h6>
-                            <div class="form-group">
-                                <label for="emailCcSelect" class="form-label">Seleccionar emails adicionales</label>
-                                <select id="emailCcSelect" class="form-select" multiple size="5">
-                                    <option value="none" selected>Ninguno (solo email principal)</option>
-                                    <option value="all">Todos (todos los emails del cliente)</option>
-                                    <!-- Se llenará dinámicamente con los emails del cliente -->
-                                </select>
-                                <small class="form-text text-muted">
-                                    <i class="fe fe-info me-1"></i>
-                                    Mantén presionado Ctrl (Windows) o Cmd (Mac) para seleccionar múltiples opciones.
-                                    El email principal siempre se enviará como destinatario principal.
-                                </small>
-                            </div>
-                        </div>
-                        
+                </div>
+                
+                <!-- STEP 2: Preview del Email (solo visible si validación exitosa) -->
+                <div id="validacionStep2" style="display: none;">
+                    <!-- Selector de Emails destinatarios -->
+                    <div class="mb-4">
                         <h6 class="mb-3">
-                            <i class="fe fe-mail me-2"></i>Preview del Email al Cliente
+                            <i class="fe fe-users me-2"></i>Destinatarios del Email
                         </h6>
-                        <div class="card">
-                            <div class="card-body p-0">
-                                <iframe id="emailPreviewFrame" style="width: 100%; height: 500px; border: none;"></iframe>
-                            </div>
+                        <div class="form-group">
+                            <label for="emailCcSelect" class="form-label">Seleccionar destinatarios</label>
+                            <select id="emailCcSelect" class="form-select" multiple size="6">
+                                <option value="none">Ninguno (solo email principal)</option>
+                                <option value="all">Todos (email principal + emails relacionados)</option>
+                                <!-- Se llenará dinámicamente con los emails del cliente -->
+                            </select>
+                            <small class="form-text text-muted">
+                                <i class="fe fe-info me-1"></i>
+                                Mantén presionado Ctrl (Windows) o Cmd (Mac) para seleccionar múltiples opciones.
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <h6 class="mb-3">
+                        <i class="fe fe-mail me-2"></i>Preview del Email al Cliente
+                    </h6>
+                    <div class="card">
+                        <div class="card-body p-0">
+                            <iframe id="emailPreviewFrame" style="width: 100%; height: 500px; border: none;"></iframe>
                         </div>
                     </div>
                 </div>
@@ -577,6 +576,12 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" id="btnContinuarEmail" style="display: none;">
+                    <i class="fe fe-arrow-right me-2"></i>Continuar al Envío
+                </button>
+                <button type="button" class="btn btn-secondary" id="btnVolverValidacion" style="display: none;">
+                    <i class="fe fe-arrow-left me-2"></i>Volver a Validación
+                </button>
                 <button type="button" class="btn btn-success" id="btnEnviarEmail" style="display: none;">
                     <i class="fe fe-send me-2"></i>Enviar Email al Cliente
                 </button>
@@ -1155,14 +1160,18 @@
             // ============================================
             // FUNCIÓN PARA VALIDAR REPORTE MONTHLY
             // ============================================
+            let currentReportId = null;
+            
             window.validarReporte = function(reportId) {
-                // Mostrar modal
+                currentReportId = reportId;
+                
+                // Mostrar modal en Step 1
                 $('#validacionModal').modal('show');
+                mostrarStep1();
+                
                 $('#validacionLoading').show();
-                $('#validacionResultados').hide();
+                $('#validacionStep1').hide();
                 $('#validacionError').hide();
-                $('#emailPreviewSection').hide();
-                $('#btnEnviarEmail').hide();
                 
                 // Limpiar resultados anteriores (incluyendo validación de PERIODO y CUIL)
                 $('#periodValidacionResumen').remove();
@@ -1204,9 +1213,43 @@
                 });
             };
             
+            // Funciones para controlar los steps
+            function mostrarStep1() {
+                $('#validacionStep').text('Paso 1 de 2');
+                $('#validacionStep1').show();
+                $('#validacionStep2').hide();
+                $('#btnContinuarEmail').hide();
+                $('#btnVolverValidacion').hide();
+                $('#btnEnviarEmail').hide();
+            }
+            
+            function mostrarStep2() {
+                $('#validacionStep').text('Paso 2 de 2');
+                $('#validacionStep1').hide();
+                $('#validacionStep2').show();
+                $('#btnContinuarEmail').hide();
+                $('#btnVolverValidacion').show();
+                $('#btnEnviarEmail').show();
+                
+                // Cargar preview del email y emails del cliente
+                if (currentReportId) {
+                    cargarEmailPreview(currentReportId);
+                }
+            }
+            
+            // Event handlers para botones de navegación
+            $('#btnContinuarEmail').on('click', function() {
+                mostrarStep2();
+            });
+            
+            $('#btnVolverValidacion').on('click', function() {
+                mostrarStep1();
+                $('#btnContinuarEmail').show();
+            });
+            
             // Función para mostrar resultados de validación
             function mostrarResultadosValidacion(validation, reportId) {
-                $('#validacionResultados').show();
+                $('#validacionStep1').show();
                 
                 // MOSTRAR VALIDACIÓN DE PERIODO (PRIMERA SECCIÓN)
                 if (validation.periodValidation) {
@@ -1290,7 +1333,7 @@
                     periodHtml += '</div>';
                     
                     // Insertar la validación de PERIODO al inicio de los resultados
-                    $('#validacionResultados').prepend(periodHtml);
+                    $('#validacionStep1').prepend(periodHtml);
                     
                     // Si la validación de PERIODO falló, no mostrar el resto
                     if (!periodIsValid) {
@@ -1383,7 +1426,7 @@
                     cuilHtml += '</div>';
                     
                     // Insertar la validación de CUIL al inicio de los resultados
-                    $('#validacionResultados').prepend(cuilHtml);
+                    $('#validacionStep1').prepend(cuilHtml);
                     
                     // Si la validación de CUIL falló, no mostrar el resto (valores)
                     if (!cuilIsValid) {
@@ -1470,30 +1513,23 @@
                     lista.append(itemHtml);
                 });
                 
-                // Si la validación fue exitosa, cargar preview del email
+                // Si la validación fue exitosa, mostrar botón para continuar al envío
                 if (validation.allMatch && validation.totalCount > 0) {
-                    cargarEmailPreview(reportId);
+                    $('#btnContinuarEmail').show();
                 }
             }
             
             // Función para cargar el preview del email
             function cargarEmailPreview(reportId) {
-                $('#emailPreviewSection').show();
-                
                 // Cargar el HTML del email en el iframe
                 const previewUrl = '@Url.Action("GetEmailPreview", "Salarios")?reportId=' + reportId;
                 $('#emailPreviewFrame').attr('src', previewUrl);
                 
-                // Cargar emails del cliente para el selector CC
+                // Cargar emails del cliente para el selector
                 cargarEmailsCliente(reportId);
-                
-                // Mostrar botón de enviar email
-                $('#btnEnviarEmail').show().off('click').on('click', function() {
-                    enviarEmailValidacion(reportId);
-                });
             }
             
-            // Función para cargar emails del cliente en el selector CC
+            // Función para cargar emails del cliente en el selector
             function cargarEmailsCliente(reportId) {
                 $.ajax({
                     url: '@Url.Action("GetClientEmailsForReport", "Salarios")',
@@ -1505,14 +1541,16 @@
                         select.find('option').not('[value="none"], [value="all"]').remove();
                         
                         if (response.emails && response.emails.length > 0) {
-                            // Agregar opción "Todos" si no existe
-                            if (select.find('option[value="all"]').length === 0) {
-                                select.find('option[value="none"]').after(
-                                    '<option value="all">Todos (todos los emails del cliente)</option>'
+                            // Agregar email principal primero
+                            if (response.primaryEmail) {
+                                select.append(
+                                    $('<option></option>')
+                                        .val(response.primaryEmail)
+                                        .text(`${response.primaryName || 'Principal'} - ${response.primaryEmail} (Principal)`)
                                 );
                             }
                             
-                            // Agregar cada email individual
+                            // Agregar cada email individual relacionado
                             response.emails.forEach(function(email) {
                                 select.append(
                                     $('<option></option>')
@@ -1533,27 +1571,42 @@
             
             // Función para enviar el email al cliente
             function enviarEmailValidacion(reportId) {
-                // Obtener emails CC seleccionados
+                // Obtener emails seleccionados
                 const selectedOptions = $('#emailCcSelect').val() || [];
-                let ccEmails = [];
+                let emailsToSend = [];
                 
+                // Lógica de selección de emails
                 if (selectedOptions.includes('all')) {
-                    // Si se seleccionó "Todos", obtener todos los emails individuales
+                    // Si se seleccionó "Todos", obtener TODOS los emails (principal + relacionados)
                     $('#emailCcSelect option').each(function() {
                         const val = $(this).val();
                         if (val !== 'none' && val !== 'all' && val) {
-                            ccEmails.push(val);
+                            emailsToSend.push(val);
                         }
                     });
-                } else if (!selectedOptions.includes('none')) {
-                    // Si no es "Ninguno", agregar los seleccionados individualmente
-                    ccEmails = selectedOptions.filter(val => val !== 'none' && val !== 'all');
+                } else if (selectedOptions.includes('none') || selectedOptions.length === 0) {
+                    // Si se seleccionó "Ninguno" o no hay selección, solo enviar al email principal
+                    const principalEmail = $('#emailCcSelect option').filter(function() {
+                        return $(this).text().includes('(Principal)');
+                    }).val();
+                    
+                    if (principalEmail) {
+                        emailsToSend.push(principalEmail);
+                    }
+                } else {
+                    // Enviar solo a los emails seleccionados específicamente
+                    emailsToSend = selectedOptions.filter(val => val !== 'none' && val !== 'all');
                 }
                 
                 // Confirmar antes de enviar
-                let confirmMessage = '¿Está seguro de enviar el email al cliente?';
-                if (ccEmails.length > 0) {
-                    confirmMessage += `\n\nSe enviará copia (CC) a ${ccEmails.length} email(s) adicional(es).`;
+                let confirmMessage = '¿Está seguro de enviar el email?';
+                if (emailsToSend.length === 1) {
+                    confirmMessage += `\n\nSe enviará a 1 destinatario.`;
+                } else if (emailsToSend.length > 1) {
+                    confirmMessage += `\n\nSe enviará a ${emailsToSend.length} destinatarios.`;
+                } else {
+                    notyf.error('Debe seleccionar al menos un destinatario');
+                    return;
                 }
                 
                 if (!confirm(confirmMessage)) {
@@ -1571,7 +1624,7 @@
                     contentType: 'application/json',
                     data: JSON.stringify({
                         reportId: reportId,
-                        ccEmails: ccEmails,
+                        recipientEmails: emailsToSend, // Cambiar nombre de propiedad para claridad
                         __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
                     }),
                     headers: {
@@ -1601,6 +1654,13 @@
                     }
                 });
             }
+            
+            // Conectar el botón enviar email con la función
+            $('#btnEnviarEmail').off('click').on('click', function() {
+                if (currentReportId) {
+                    enviarEmailValidacion(currentReportId);
+                }
+            });
             
             // Función auxiliar para formatear moneda
             function formatCurrency(value) {

@@ -163,8 +163,8 @@
                             <td>@a.Cuit</td>
                             <td>@a.TaxRegistrationType</td>
                             <td>
-                                <span class="arca-password" title="Click para copiar" onclick="copyPassword('@Html.Raw(a.Password.Replace("'", "\\'"))')" style="cursor:pointer; user-select:none;">
-                                    <i class="fe fe-copy me-1"></i>••••••••
+                                <span class="arca-password" title="Click para copiar" onclick="copyPassword('@Html.Raw(a.Password.Replace("'", "\\'"))')" style="cursor:pointer;">
+                                    <i class="fe fe-copy me-1"></i>@a.Password
                                 </span>
                             </td>
                             <td>@a.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
@@ -209,10 +209,7 @@
                 </div>
                 <div class="form-set">
                     <label id="arca-pass-label">Contraseña</label>
-                    <div class="pass-group">
-                        <input type="password" id="arca-password" class="form-control pass-input" placeholder="*********">
-                        <span class="fas toggle-password fa-eye-slash"></span>
-                    </div>
+                    <input type="text" id="arca-password" class="form-control" placeholder="*********">
                 </div>
                 <div class="form-set">
                     <label>Tipo de inscripción</label>
@@ -541,8 +538,8 @@
                     document.getElementById('arca-modal-title').textContent = 'Editar Acceso Arca';
                     document.getElementById('arca-description').value = data.description;
                     document.getElementById('arca-cuit').value = data.cuit;
-                    document.getElementById('arca-password').value = '';
-                    document.getElementById('arca-pass-label').textContent = 'Nueva Contraseña (dejar vacío para no cambiar)';
+                    document.getElementById('arca-password').value = data.password || ''; // Cargar contraseña desencriptada
+                    document.getElementById('arca-pass-label').textContent = 'Contraseña';
                     document.getElementById('arca-tax-type').value = data.taxRegistrationType;
                     document.getElementById('arca-error').classList.add('d-none');
                     new bootstrap.Modal(document.getElementById('arca-modal')).show();
@@ -551,12 +548,14 @@
 
         function saveArca() {
             var id = parseInt(document.getElementById('arca-id').value);
+            var password = document.getElementById('arca-password').value;
+            
             var dto = {
                 id: id,
                 clientId: clientId,
                 description: document.getElementById('arca-description').value,
                 cuit: document.getElementById('arca-cuit').value,
-                password: document.getElementById('arca-password').value || null,
+                password: password || null, // Enviar contraseña (obligatoria al crear, opcional al editar si está vacía)
                 taxRegistrationType: parseInt(document.getElementById('arca-tax-type').value)
             };
 

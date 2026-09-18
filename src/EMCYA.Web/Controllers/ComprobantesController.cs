@@ -7,7 +7,7 @@ using Hangfire;
 
 namespace EMCYA.Web.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize]
 public class ComprobantesController : Controller
 {
     private readonly IClientService _clientService;

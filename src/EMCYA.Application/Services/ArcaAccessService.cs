@@ -47,6 +47,7 @@ public class ArcaAccessService : IArcaAccessService
             ClientId            = access.ClientId,
             Description         = access.Description,
             Cuit                = access.Cuit,
+            Password            = _encryption.Decrypt(access.PasswordHash), // Incluir contraseña desencriptada
             TaxRegistrationType = access.TaxRegistrationType
         };
     }
