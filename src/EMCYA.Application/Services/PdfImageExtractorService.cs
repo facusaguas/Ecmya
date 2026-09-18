@@ -143,20 +143,33 @@ public class PdfImageExtractorService : IPdfImageExtractorService
         {
             try
             {
+                _logger.LogInformation("Attempting to render PDF using Docnet.Core: {PdfPath}", pdfPath);
+                
                 // Crear la biblioteca de Docnet
                 using var library = DocLib.Instance;
+                
+                _logger.LogDebug("Docnet library initialized successfully");
                 
                 // Cargar el PDF
                 using var docReader = library.GetDocReader(pdfPath, new PageDimensions(1024 * 3, 1024 * 4));
                 var pageCount = docReader.GetPageCount();
 
-                _logger.LogInformation("Rendering {PageCount} pages from PDF: {PdfPath}", 
+                if (pageCount == 0)
+                {
+                    _logger.LogWarning("PDF has 0 pages: {PdfPath}", pdfPath);
+                    throw new InvalidOperationException($"El PDF '{Path.GetFileName(pdfPath)}' no contiene páginas.");
+                }
+
+                _logger.LogInformation("Successfully loaded PDF with {PageCount} pages: {PdfPath}", 
                     pageCount, pdfPath);
 
                 for (int pageIndex = 0; pageIndex < pageCount; pageIndex++)
                 {
                     try
                     {
+                        _logger.LogDebug("Rendering page {PageNum} of {TotalPages}", 
+                            pageIndex + 1, pageCount);
+                        
                         using var pageReader = docReader.GetPageReader(pageIndex);
                         
                         var outputPath = Path.Combine(
@@ -168,12 +181,38 @@ public class PdfImageExtractorService : IPdfImageExtractorService
                         var width = pageReader.GetPageWidth();
                         var height = pageReader.GetPageHeight();
 
+                        _logger.LogDebug("Page dimensions: {Width}x{Height}", width, height);
+
+                        if (width <= 0 || height <= 0)
+                        {
+                            _logger.LogWarning("Invalid page dimensions for page {PageNum}: {Width}x{Height}", 
+                                pageIndex + 1, width, height);
+                            continue;
+                        }
+
                         // Renderizar la página como bytes RGBA
                         var rawBytes = pageReader.GetImage();
+                        
+                        if (rawBytes == null || rawBytes.Length == 0)
+                        {
+                            _logger.LogWarning("No image data returned for page {PageNum}", pageIndex + 1);
+                            continue;
+                        }
+
+                        _logger.LogDebug("Retrieved {ByteCount} bytes of image data for page {PageNum}", 
+                            rawBytes.Length, pageIndex + 1);
+
                         var imageInfo = new SKImageInfo(width, height, SKColorType.Bgra8888);
 
                         // Crear imagen SkiaSharp desde bytes
                         using var surface = SKSurface.Create(imageInfo);
+                        
+                        if (surface == null)
+                        {
+                            _logger.LogWarning("Failed to create SkiaSharp surface for page {PageNum}", pageIndex + 1);
+                            continue;
+                        }
+
                         var canvas = surface.Canvas;
                         
                         // Copiar datos de píxeles
@@ -188,18 +227,41 @@ public class PdfImageExtractorService : IPdfImageExtractorService
 
                         renderedImages.Add(outputPath);
                         
-                        _logger.LogDebug("Rendered PDF page {PageNum} to: {Path}", 
+                        _logger.LogDebug("Successfully rendered PDF page {PageNum} to: {Path}", 
                             pageIndex + 1, outputPath);
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogError(ex, "Error rendering page {PageNum} from PDF", pageIndex + 1);
+                        _logger.LogError(ex, "Error rendering page {PageNum} from PDF: {PdfPath}", 
+                            pageIndex + 1, pdfPath);
+                        // Continuar con la siguiente página en lugar de fallar completamente
                     }
                 }
+
+                if (renderedImages.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        $"No se pudo renderizar ninguna página del PDF '{Path.GetFileName(pdfPath)}'. " +
+                        "El PDF podría estar corrupto o protegido.");
+                }
+
+                _logger.LogInformation("Successfully rendered {Count}/{Total} pages from PDF", 
+                    renderedImages.Count, pageCount);
+            }
+            catch (DllNotFoundException dllEx)
+            {
+                _logger.LogError(dllEx, 
+                    "Docnet.Core library not found. PDFium native library may be missing. " +
+                    "Install 'Docnet.Core' NuGet package or ensure PDFium DLL is available.");
+                
+                throw new InvalidOperationException(
+                    "Falta la librería nativa de PDFium. Contacte al administrador del sistema.", 
+                    dllEx);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading PDF with Docnet: {PdfPath}", pdfPath);
+                _logger.LogError(ex, "Error loading or rendering PDF with Docnet: {PdfPath}. " +
+                    "Error: {Message}", pdfPath, ex.Message);
                 throw;
             }
         });
