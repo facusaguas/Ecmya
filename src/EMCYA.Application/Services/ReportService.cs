@@ -193,6 +193,11 @@ public class ReportService : IReportService
                 {
                     await ProcessMonthlyReportExcelAsync(report);
                 }
+                // Process Excel if this is a TAX report (Reporte Impuestos Mensual)
+                else if (dto.ReportType.Equals("Reporte Impuestos Mensual", StringComparison.OrdinalIgnoreCase))
+                {
+                    await ProcessTaxReportExcelAsync(report);
+                }
             }
 
             return (true, null, report.Id);
@@ -250,6 +255,11 @@ public class ReportService : IReportService
                 if (dto.ReportType.Equals("MONTHLY", StringComparison.OrdinalIgnoreCase))
                 {
                     await ProcessMonthlyReportExcelAsync(report);
+                }
+                // Process Excel if this is a TAX report and new files were added
+                else if (dto.ReportType.Equals("Reporte Impuestos Mensual", StringComparison.OrdinalIgnoreCase))
+                {
+                    await ProcessTaxReportExcelAsync(report);
                 }
             }
 
@@ -390,6 +400,89 @@ public class ReportService : IReportService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error processing monthly report Excel for report ID {ReportId}", report.Id);
+            // Don't throw - we don't want Excel processing errors to fail the entire report creation
+        }
+    }
+
+    /// <summary>
+    /// Processes the "Proyeccion" Excel file for a tax report and extracts data
+    /// </summary>
+    private async Task ProcessTaxReportExcelAsync(Report report)
+    {
+        try
+        {
+            _logger.LogInformation("Processing tax report Excel for report ID {ReportId}", report.Id);
+
+            // Reload report with files
+            var reportWithFiles = await _db.Set<Report>()
+                .Include(r => r.Files)
+                .FirstOrDefaultAsync(r => r.Id == report.Id);
+
+            if (reportWithFiles == null)
+            {
+                _logger.LogWarning("Report {ReportId} not found when reloading", report.Id);
+                return;
+            }
+
+            _logger.LogInformation("Report has {FileCount} files attached", reportWithFiles.Files.Count);
+
+            // Find the "Proyeccion" Excel file
+            var proyeccionFile = reportWithFiles.Files.FirstOrDefault(f =>
+                f.FileName.StartsWith("Proyeccion", StringComparison.OrdinalIgnoreCase) &&
+                (f.Extension.Equals(".xlsx", StringComparison.OrdinalIgnoreCase) ||
+                 f.Extension.Equals(".xls", StringComparison.OrdinalIgnoreCase)));
+
+            if (proyeccionFile == null)
+            {
+                _logger.LogWarning("No 'Proyeccion' Excel file found for tax report ID {ReportId}", report.Id);
+                _logger.LogInformation("Available files: {FileNames}", 
+                    string.Join(", ", reportWithFiles.Files.Select(f => f.FileName)));
+                return;
+            }
+
+            _logger.LogInformation("Found Proyeccion file for tax report: {FileName}", proyeccionFile.FileName);
+
+            // Get physical path
+            var physicalPath = await _fileService.GetFilePhysicalPathAsync(proyeccionFile.Id);
+            if (string.IsNullOrEmpty(physicalPath) || !File.Exists(physicalPath))
+            {
+                _logger.LogWarning("Physical file not found for Proyeccion file: {Path}", physicalPath);
+                return;
+            }
+
+            _logger.LogInformation("Processing Excel file at: {Path}", physicalPath);
+
+            // Extract tax data from Excel
+            var extractedData = await _excelService.ExtractTaxReportDataAsync(
+                physicalPath,
+                reportWithFiles.Month,
+                reportWithFiles.Year);
+
+            if (extractedData == null || !extractedData.HasData)
+            {
+                _logger.LogWarning("No tax data extracted from Excel for report ID {ReportId}", report.Id);
+                return;
+            }
+
+            _logger.LogInformation(
+                "Extracted data from Excel - IVA: {Iva}, IIBB: {Iibb}, TEM: {Tem}",
+                extractedData.IvaValue, extractedData.IibbValue, extractedData.TemValue);
+
+            // Update report with extracted tax values
+            reportWithFiles.IvaValue = extractedData.IvaValue;
+            reportWithFiles.IibbValue = extractedData.IibbValue;
+            reportWithFiles.TemValue = extractedData.TemValue;
+            reportWithFiles.UpdatedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+
+            _logger.LogInformation(
+                "Successfully updated report {ReportId} with tax Excel data - IVA: {Iva}, IIBB: {Iibb}, TEM: {Tem}",
+                report.Id, extractedData.IvaValue, extractedData.IibbValue, extractedData.TemValue);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error processing tax report Excel for report ID {ReportId}", report.Id);
             // Don't throw - we don't want Excel processing errors to fail the entire report creation
         }
     }

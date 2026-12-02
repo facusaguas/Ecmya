@@ -21,6 +21,7 @@ public static class ApplicationServiceExtensions
         services.AddScoped<IExcelProcessingService, ExcelProcessingService>();
         services.AddScoped<IPdfProcessingService, PdfProcessingService>();
         services.AddScoped<IMonthlyReportValidationService, MonthlyReportValidationService>();
+        services.AddScoped<ITaxReportValidationService, TaxReportValidationService>();
         services.AddScoped<IEmailService, EmailService>();
         
         // Register ReportFileService with WebRootPath and Configuration
@@ -59,8 +60,17 @@ public static class ApplicationServiceExtensions
         // Register Gemini Voucher Service for direct AI processing
         services.AddScoped<IGeminiVoucherService, GeminiVoucherService>();
         
+        // Register Gemini Tax PDF Service for extracting amounts from tax PDFs
+        services.AddScoped<IGeminiTaxPdfService, GeminiTaxPdfService>();
+        
+        // Register Gemini Monthly PDF Service for validating CUIT and period in monthly salary reports
+        services.AddScoped<IGeminiMonthlyPdfService, GeminiMonthlyPdfService>();
+        
         // Register Voucher Excel Service for generating Excel files
         services.AddScoped<IVoucherExcelService, VoucherExcelService>();
+        
+        // Register ARCA TXT Service for generating ARCA format files
+        services.AddScoped<IArcaTxtService, ArcaTxtService>();
         
         // Register Voucher Processing Background Service for Hangfire jobs
         services.AddScoped<VoucherProcessingBackgroundService>();

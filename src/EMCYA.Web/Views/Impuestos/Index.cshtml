@@ -1,0 +1,1667 @@
+@model List<EMCYA.Application.DTOs.ClientListItemDto>
+
+@{
+    ViewData["Title"] = "Reportes de Impuestos";
+}
+
+@section Styles {
+    <link href="https://cdn.jsdelivr.net/npm/dropzone@5.9.3/dist/min/dropzone.min.css" rel="stylesheet" />
+    <style>
+        .filter-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+        
+        .report-filters {
+            display: flex;
+            gap: 15px;
+            align-items: end;
+            margin-top: 20px;
+        }
+        
+        .filter-group {
+            flex: 1;
+        }
+        
+        .report-grid {
+            margin-top: 20px;
+        }
+        
+        .badge-pendiente {
+            background-color: #ffc107;
+            color: #000;
+        }
+        
+        .badge-completado {
+            background-color: #28a745;
+            color: #fff;
+        }
+        
+        .badge-revision {
+            background-color: #17a2b8;
+            color: #fff;
+        }
+        
+        /* Nuevos estados de reportes */
+        .badge-nuevo {
+            background-color: #007bff;
+            color: #fff;
+        }
+        
+        .badge-validado {
+            background-color: #ffc107;
+            color: #000;
+        }
+        
+        .badge-fallido {
+            background-color: #dc3545;
+            color: #fff;
+        }
+        
+        .badge-enviado {
+            background-color: #28a745;
+            color: #fff;
+        }
+        
+        /* Asegurar fondo blanco en filas de tabla */
+        #reportesTable tbody tr {
+            background-color: #ffffff !important;
+        }
+        
+        #reportesTable tbody tr:hover {
+            background-color: #f8f9fa !important;
+        }
+        
+        .content-page-header {
+            margin-bottom: 25px;
+        }
+        
+        .content-page-header h5 {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        /* Estilos para Dropzone */
+        .dropzone {
+            border: 2px dashed #0087F7;
+            border-radius: 5px;
+            background: #f8f9fa;
+            padding: 20px;
+            min-height: 150px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .dropzone:hover {
+            background: #e9ecef;
+            border-color: #0056b3;
+        }
+
+        .dropzone .dz-message {
+            text-align: center;
+            margin: 2em 0;
+            font-size: 16px;
+            color: #6c757d;
+        }
+
+        .dropzone .dz-message .dz-button {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+        }
+
+        .file-list-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+
+        .file-item-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .file-item-icon {
+            font-size: 24px;
+            color: #0087F7;
+        }
+
+        .file-item-details {
+            flex: 1;
+        }
+
+        .file-item-name {
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 2px;
+        }
+
+        .file-item-size {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .file-item-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        /* Estilos para Modal de Validación */
+        .validation-results {
+            padding: 15px;
+        }
+
+        .validation-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .validation-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .validation-item.success {
+            background-color: #d4edda;
+            border-color: #28a745;
+        }
+
+        .validation-item.error {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+        }
+
+        .validation-item.warning {
+            background-color: #fff3cd;
+            border-color: #ffc107;
+        }
+
+        .validation-icon {
+            font-size: 32px;
+            margin-right: 20px;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .validation-item.success .validation-icon {
+            color: #28a745;
+        }
+
+        .validation-item.error .validation-icon {
+            color: #dc3545;
+        }
+
+        .validation-item.warning .validation-icon {
+            color: #ffc107;
+        }
+
+        .validation-content {
+            flex: 1;
+        }
+
+        .validation-doc-name {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .validation-values {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+            color: #666;
+            flex-wrap: wrap;
+        }
+
+        .validation-value-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .validation-value-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #999;
+            margin-bottom: 2px;
+        }
+
+        .validation-value-number {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .validation-difference {
+            margin-top: 5px;
+            padding: 5px 10px;
+            background: rgba(220, 53, 69, 0.1);
+            border-radius: 4px;
+            font-size: 13px;
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .validation-summary-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .validation-summary-badge.success {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .validation-summary-badge.warning {
+            background-color: #ffc107;
+            color: #333;
+        }
+
+        .validation-summary-badge.error {
+            background-color: #dc3545;
+            color: white;
+        }
+    </style>
+}
+
+<div class="content-page-header">
+    <h5>Reportes de Impuestos</h5>
+</div>
+
+<!-- Sección de Selección de Cliente -->
+<div class="filter-section">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="form-grouphead">
+                <h2>Seleccionar Cliente</h2>
+            </div>
+        </div>
+        <div class="col-lg-8 col-md-8 col-12">
+            <div class="form-set">
+                <label>Cliente</label>
+                <select id="clienteSelect" class="form-control select2" style="width: 100%;">
+                    <option value="">Seleccione un cliente...</option>
+                    @foreach (var cliente in Model)
+                    {
+                        <option value="@cliente.Id">@(cliente.Company ?? cliente.FullName)</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-4 col-12">
+            <button type="button" id="btnCargarReportes" style="margin-top: 25px;" class="btn btn-primary w-100" disabled>
+                <i class="fe fe-search me-2"></i>Cargar Reportes
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Sección de Grilla de Reportes (oculta inicialmente) -->
+<div id="reportesSection" style="display: none; padding: 15px;">
+    <div class="row mb-3">
+        <div class="col-lg-12">
+            <div class="form-grouphead d-flex justify-content-between align-items-center">
+                <h2>Reportes del Cliente</h2>
+                <button type="button" class="btn btn-success" id="btnNuevoReporte">
+                    <i class="fe fe-plus me-2"></i>Nuevo Reporte
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros de Reportes -->
+    <div class="report-filters">
+        <!-- Filtro de tipo oculto: siempre "Reporte Impuesto" -->
+        <div class="filter-group">
+            <label>Mes</label>
+            <select id="filtroMes" class="form-control">
+                <option value="">Todos</option>
+                <option value="1">Enero</option>
+                <option value="2">Febrero</option>
+                <option value="3">Marzo</option>
+                <option value="4">Abril</option>
+                <option value="5">Mayo</option>
+                <option value="6">Junio</option>
+                <option value="7">Julio</option>
+                <option value="8">Agosto</option>
+                <option value="9">Septiembre</option>
+                <option value="10">Octubre</option>
+                <option value="11">Noviembre</option>
+                <option value="12">Diciembre</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Año</label>
+            <select id="filtroAnio" class="form-control">
+                <option value="">Todos</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <button type="button" id="btnFiltrar" class="btn btn-info w-100">
+                <i class="fe fe-filter me-2"></i>Filtrar
+            </button>
+        </div>
+    </div>
+
+    <!-- Grilla de Reportes -->
+    <div class="report-grid">
+        <div class="table-responsive">
+            <table id="reportesTable" class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tipo de Reporte</th>
+                        <th>Mes</th>
+                        <th>Año</th>
+                        <th>Fecha Creación</th>
+                        <th>Estado</th>
+                        <th>Archivos</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="reportesTableBody">
+                    <!-- Los datos se cargarán dinámicamente -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Ver/Editar Reporte -->
+<div class="modal fade" id="reporteModal" tabindex="-1" aria-labelledby="reporteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reporteModalLabel">Detalle del Reporte</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="reporteForm">
+                    <input type="hidden" id="reporteId" name="Id" value="0" />
+                    <input type="hidden" id="reporteClienteId" name="ClienteId" />
+                    <!-- Campo oculto: siempre "Reporte Impuestos Mensual" -->
+                    <input type="hidden" id="reporteTipo" name="TipoReporte" value="Reporte Impuestos Mensual" />
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-set mb-3">
+                                <label>Mes <span class="text-danger">*</span></label>
+                                <select id="reporteMes" name="Mes" class="form-control" required>
+                                    <option value="">Mes</option>
+                                    <option value="1">Enero</option>
+                                    <option value="2">Febrero</option>
+                                    <option value="3">Marzo</option>
+                                    <option value="4">Abril</option>
+                                    <option value="5">Mayo</option>
+                                    <option value="6">Junio</option>
+                                    <option value="7">Julio</option>
+                                    <option value="8">Agosto</option>
+                                    <option value="9">Septiembre</option>
+                                    <option value="10">Octubre</option>
+                                    <option value="11">Noviembre</option>
+                                    <option value="12">Diciembre</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-set mb-3">
+                                <label>Año <span class="text-danger">*</span></label>
+                                <input type="number" id="reporteAnio" name="Anio" class="form-control" min="2000" max="2100" required />
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-set mb-3">
+                                <label>Estado <span class="text-danger">*</span></label>
+                                <select id="reporteEstado" name="Estado" class="form-control" required>
+                                    <option value="Nuevo" selected>Nuevo</option>
+                                    <option value="Revision">En Revisión</option>
+                                    <option value="Completado">Completado</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sección de carga de archivos -->
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-set mb-3">
+                                <label>Archivos del Reporte</label>
+                                <div id="myDropzone" class="dropzone">
+                                    <div class="dz-message">
+                                        <i class="fe fe-upload" style="font-size: 48px; color: #0087F7; display: block; margin-bottom: 10px;"></i>
+                                        <span>Arrastra archivos aquí o haz clic para seleccionar</span>
+                                        <br>
+                                        <small class="text-muted">(Puedes subir múltiples archivos)</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista de archivos subidos -->
+                    <div class="row" id="archivosListSection" style="display: none;">
+                        <div class="col-md-12">
+                            <div class="form-set mb-3">
+                                <label>Archivos Adjuntos</label>
+                                <div class="file-list-section" id="archivosList">
+                                    <!-- Los archivos se mostrarán aquí dinámicamente -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarReporte">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Validación de Reporte MONTHLY -->
+<div class="modal fade" id="validacionModal" tabindex="-1" aria-labelledby="validacionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="validacionModalLabel">
+                    <i class="fe fe-check-circle me-2"></i>Validación de Reporte MONTHLY
+                    <span class="badge bg-secondary ms-2" id="validacionStep">Paso 1 de 2</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="validacionLoading" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Validando...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Procesando PDFs y comparando valores...</p>
+                </div>
+                
+                <!-- STEP 1: Validación -->
+                <div id="validacionStep1" style="display: none;">
+                    <!-- Resumen -->
+                    <div class="alert alert-info mb-4" id="validacionResumen">
+                        <h6 class="alert-heading mb-2">
+                            <i class="fe fe-info me-2"></i>Resumen de Validación
+                        </h6>
+                        <p class="mb-0" id="validacionResumenText"></p>
+                    </div>
+                    
+                    <!-- Lista de comparaciones -->
+                    <div class="validation-results" id="validacionLista">
+                        <!-- Se llenará dinámicamente -->
+                    </div>
+                </div>
+                
+                <!-- STEP 2: Preview del Email (solo visible si validación exitosa) -->
+                <div id="validacionStep2" style="display: none;">
+                    <!-- Selector de Emails destinatarios -->
+                    <div class="mb-4">
+                        <h6 class="mb-3">
+                            <i class="fe fe-users me-2"></i>Destinatarios del Email
+                        </h6>
+                        <div class="form-group">
+                            <label for="emailCcSelect" class="form-label">Seleccionar destinatarios</label>
+                            <select id="emailCcSelect" class="form-select" multiple size="6">
+                                <option value="none">Ninguno (solo email principal)</option>
+                                <option value="all">Todos (email principal + emails relacionados)</option>
+                                <!-- Se llenará dinámicamente con los emails del cliente -->
+                            </select>
+                            <small class="form-text text-muted">
+                                <i class="fe fe-info me-1"></i>
+                                Mantén presionado Ctrl (Windows) o Cmd (Mac) para seleccionar múltiples opciones.
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <h6 class="mb-3">
+                        <i class="fe fe-mail me-2"></i>Preview del Email al Cliente
+                    </h6>
+                    <div class="card">
+                        <div class="card-body p-0">
+                            <iframe id="emailPreviewFrame" style="width: 100%; height: 500px; border: none;"></iframe>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="validacionError" class="alert alert-danger" style="display: none;">
+                    <i class="fe fe-alert-circle me-2"></i>
+                    <span id="validacionErrorText"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" id="btnContinuarEmail" style="display: none;">
+                    <i class="fe fe-arrow-right me-2"></i>Continuar al Envío
+                </button>
+                <button type="button" class="btn btn-secondary" id="btnVolverValidacion" style="display: none;">
+                    <i class="fe fe-arrow-left me-2"></i>Volver a Validación
+                </button>
+                <button type="button" class="btn btn-success" id="btnEnviarEmail" style="display: none;">
+                    <i class="fe fe-send me-2"></i>Enviar Email al Cliente
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/dropzone@5.9.3/dist/min/dropzone.min.js"></script>
+    <script>
+        // Deshabilitar auto-discover de Dropzone
+        Dropzone.autoDiscover = false;
+
+        $(document).ready(function() {
+            debugger
+            // Inicializar Notyf
+            const notyf = new Notyf({
+                duration: 4000,
+                position: {
+                    x: 'right',
+                    y: 'top',
+                },
+                types: [
+                    {
+                        type: 'success',
+                        background: '#28a745',
+                        icon: {
+                            className: 'fe fe-check-circle',
+                            tagName: 'i',
+                            color: 'white'
+                        }
+                    },
+                    {
+                        type: 'error',
+                        background: '#dc3545',
+                        icon: {
+                            className: 'fe fe-x-circle',
+                            tagName: 'i',
+                            color: 'white'
+                        }
+                    },
+                    {
+                        type: 'warning',
+                        background: '#ffc107',
+                        icon: {
+                            className: 'fe fe-alert-triangle',
+                            tagName: 'i',
+                            color: 'white'
+                        }
+                    }
+                ]
+            });
+
+            let clienteSeleccionado = null;
+            let dataTable = null;
+            let myDropzone = null;
+            let archivosSubidos = [];
+            let tiposReporte = {}; // Diccionario para mapear código -> nombre
+            const mesesNombres = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                                  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            
+            // Inicializar Dropzone
+            function initDropzone() {
+                if (myDropzone) {
+                    myDropzone.destroy();
+                }
+                
+                myDropzone = new Dropzone("#myDropzone", {
+                    url: "@Url.Action("UploadFiles", "Salarios")",
+                    autoProcessQueue: false,
+                    uploadMultiple: true,
+                    parallelUploads: 10,
+                    maxFiles: 20,
+                    maxFilesize: 50,
+                    addRemoveLinks: true,
+                    dictDefaultMessage: "Arrastra archivos aquí o haz clic para seleccionar",
+                    dictRemoveFile: "Eliminar",
+                    dictCancelUpload: "Cancelar",
+                    dictMaxFilesExceeded: "No puedes subir más archivos",
+                    
+                    init: function() {
+                        this.on("addedfile", function(file) {
+                            archivosSubidos.push(file);
+                            actualizarListaArchivos();
+                        });
+                        
+                        this.on("removedfile", function(file) {
+                            const index = archivosSubidos.indexOf(file);
+                            if (index > -1) {
+                                archivosSubidos.splice(index, 1);
+                            }
+                            actualizarListaArchivos();
+                        });
+                    }
+                });
+            }
+            
+            // Actualizar lista visual de archivos
+            function actualizarListaArchivos() {
+                const lista = $('#archivosList');
+                const section = $('#archivosListSection');
+                
+                if (archivosSubidos.length === 0) {
+                    section.hide();
+                    return;
+                }
+                
+                section.show();
+                lista.empty();
+                
+                archivosSubidos.forEach(function(file, index) {
+                    const sizeKB = (file.size / 1024).toFixed(2);
+                    const extension = file.name.split('.').pop().toLowerCase();
+                    let iconClass = 'fe-file';
+                    
+                    if (['pdf'].includes(extension)) iconClass = 'fe-file-text';
+                    else if (['doc', 'docx'].includes(extension)) iconClass = 'fe-file-text';
+                    else if (['xls', 'xlsx', 'csv'].includes(extension)) iconClass = 'fe-grid';
+                    else if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) iconClass = 'fe-image';
+                    else if (['zip', 'rar', '7z'].includes(extension)) iconClass = 'fe-archive';
+                    
+                    const fileHtml = `
+                        <div class="file-item" data-index="${index}">
+                            <div class="file-item-info">
+                                <i class="fe ${iconClass} file-item-icon"></i>
+                                <div class="file-item-details">
+                                    <div class="file-item-name">${file.name}</div>
+                                    <div class="file-item-size">${sizeKB} KB</div>
+                                </div>
+                            </div>
+                            <div class="file-item-actions">
+                                <button type="button" class="btn btn-sm btn-danger" onclick="eliminarArchivo(${index})">
+                                    <i class="fe fe-trash-2"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    lista.append(fileHtml);
+                });
+            }
+            
+            // Función global para eliminar archivo
+            window.eliminarArchivo = function(index) {
+                const file = archivosSubidos[index];
+                if (myDropzone) {
+                    myDropzone.removeFile(file);
+                }
+            };
+            
+            // Inicializar Select2
+
+            
+            // Habilitar botón cuando se selecciona un cliente
+            $('#clienteSelect').on('change', function() {
+                debugger
+                const clienteId = $(this).val();
+                $('#btnCargarReportes').prop('disabled', !clienteId);
+                clienteSeleccionado = clienteId ? parseInt(clienteId) : null;
+            });
+            
+            // Cargar reportes al hacer clic en el botón
+            $('#btnCargarReportes').on('click', function() {
+                if (!clienteSeleccionado) return;
+                
+                cargarReportes();
+                // No se cargan tipos de reporte ya que siempre es "Reporte Impuesto"
+                cargarAnios();
+                $('#reportesSection').show();
+            });
+            
+            // Filtrar reportes
+            $('#btnFiltrar').on('click', function() {
+                cargarReportes();
+            });
+            
+            // Nuevo reporte
+            $('#btnNuevoReporte').on('click', function() {
+                limpiarFormulario();
+                initDropzone();
+                $('#reporteClienteId').val(clienteSeleccionado);
+                $('#reporteModalLabel').text('Nuevo Reporte');
+                $('#reporteModal').modal('show');
+            });
+            
+            // Guardar reporte
+            $('#btnGuardarReporte').on('click', function() {
+                guardarReporte();
+            });
+            
+            // Función para cargar reportes
+            function cargarReportes() {
+                const mes = $('#filtroMes').val();
+                const anio = $('#filtroAnio').val();
+                const tipo = $('#filtroTipo').val();
+                
+                $.ajax({
+                    url: '@Url.Action("GetReportesByCliente", "Salarios")',
+                    type: 'GET',
+                    data: {
+                        clienteId: clienteSeleccionado,
+                        mes: mes || null,
+                        anio: anio || null,
+                        tipoReporte: tipo || null
+                    },
+                    success: function(data) {
+                        renderizarTabla(data);
+                    },
+                    error: function() {
+                        notyf.error('Error al cargar los reportes');
+                    }
+                });
+            }
+            
+            // Función para renderizar la tabla
+            function renderizarTabla(reportes) {
+                if (dataTable) {
+                    dataTable.destroy();
+                }
+                
+                const tbody = $('#reportesTableBody');
+                tbody.empty();
+                
+                reportes.forEach(function(reporte) {
+                    const estadoBadge = getEstadoBadge(reporte.status);
+                    const cantidadArchivos = reporte.files ? reporte.files.length : 0;
+                    const archivosText = cantidadArchivos === 1 ? '1 archivo' : `${cantidadArchivos} archivos`;
+                    
+                    // Obtener el nombre del tipo de reporte (en lugar del código)
+                    const tipoNombre = tiposReporte[reporte.reportType] || reporte.reportType;
+                    
+                    const row = `
+                        <tr>
+                            <td>${reporte.id}</td>
+                            <td>${tipoNombre}</td>
+                            <td>${mesesNombres[reporte.month]}</td>
+                            <td>${reporte.year}</td>
+                            <td>${new Date(reporte.createdAt).toLocaleDateString('es-AR')}</td>
+                            <td><span class="badge ${estadoBadge}">${reporte.status}</span></td>
+                            <td><span class="badge bg-info">${archivosText}</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-info" onclick="verReporte(${reporte.id})" title="Ver">
+                                    <i class="fe fe-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-primary" onclick="editarReporte(${reporte.id})" title="Editar">
+                                    <i class="fe fe-edit"></i>
+                                </button>
+                                ${reporte.reportType === 'Reporte Impuestos Mensual' ? `
+                                <button class="btn btn-sm btn-success" onclick="validarReporte(${reporte.id})" title="Validar">
+                                    <i class="fe fe-check-circle"></i>
+                                </button>
+                                ` : ''}
+                                <button class="btn btn-sm btn-danger" onclick="eliminarReporte(${reporte.id})" title="Eliminar">
+                                    <i class="fe fe-trash-2"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.append(row);
+                });
+                
+                dataTable = $('#reportesTable').DataTable({
+                    language: {
+                        url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
+                    },
+                    order: [[4, 'desc']]
+                });
+            }
+            
+            // Función para obtener clase de badge según estado
+            function getEstadoBadge(estado) {
+                switch(estado) {
+                    case 'Nuevo': return 'badge-nuevo';
+                    case 'Validado': return 'badge-validado';
+                    case 'Fallido': return 'badge-fallido';
+                    case 'Enviado': return 'badge-enviado';
+                    // Estados legacy (por si acaso)
+                    case 'Pendiente': return 'badge-pendiente';
+                    case 'Pending': return 'badge-nuevo';  // Mapear "Pending" a "Nuevo"
+                    case 'En Revision': return 'badge-revision';
+                    case 'Completado': return 'badge-completado';
+                    default: return 'badge-secondary';
+                }
+            }
+            
+            // Función para cargar tipos de reporte
+            function cargarTiposReporte() {
+                $.ajax({
+                    url: '@Url.Action("GetTiposReporte", "Salarios")',
+                    type: 'GET',
+                    success: function(data) {
+                        const selectFiltro = $('#filtroTipo');
+                        const selectForm = $('#reporteTipo');
+                        
+                        selectFiltro.empty().append('<option value="">Todos</option>');
+                        selectForm.empty().append('<option value="">Seleccione...</option>');
+                        
+                        // Almacenar tipos en el diccionario para usarlos en la grilla
+                        tiposReporte = {};
+                        
+                        data.forEach(function(tipo) {
+                            // Guardar mapeo código -> nombre
+                            tiposReporte[tipo.code] = tipo.name;
+                            
+                            selectFiltro.append(`<option value="${tipo.code}">${tipo.name}</option>`);
+                            selectForm.append(`<option value="${tipo.code}">${tipo.name}</option>`);
+                        });
+                    }
+                });
+            }
+            
+            // Función para cargar años (últimos 5 años + próximo)
+            function cargarAnios() {
+                const selectAnio = $('#filtroAnio');
+                const currentYear = new Date().getFullYear();
+                
+                selectAnio.empty().append('<option value="">Todos</option>');
+                for (let i = currentYear + 1; i >= currentYear - 5; i--) {
+                    selectAnio.append(`<option value="${i}">${i}</option>`);
+                }
+                
+                // También actualizar el input del formulario
+                $('#reporteAnio').val(currentYear);
+            }
+            
+            // Función para ver reporte
+            window.verReporte = function(id) {
+                $.ajax({
+                    url: '@Url.Action("GetReporteDetalle", "Salarios")',
+                    type: 'GET',
+                    data: { id: id },
+                    success: function(data) {
+                        $('#reporteId').val(data.id);
+                        $('#reporteClienteId').val(data.clientId);
+                        $('#reporteTipo').val(data.reportType).prop('disabled', true);
+                        $('#reporteMes').val(data.month).prop('disabled', true);
+                        $('#reporteAnio').val(data.year).prop('disabled', true);
+                        $('#reporteEstado').val(data.status).prop('disabled', true);
+                        
+                        if (data.files && data.files.length > 0) {
+                            mostrarArchivosExistentes(data.files, false); // Sin botón eliminar
+                        }
+                        
+                        $('#myDropzone').hide();
+                        $('#btnGuardarReporte').hide();
+                        $('#reporteModalLabel').text('Ver Reporte');
+                        $('#reporteModal').modal('show');
+                    }
+                });
+            };
+            
+            function mostrarArchivosExistentes(archivos, permitirEliminar = false) {
+                const lista = $('#archivosList');
+                const section = $('#archivosListSection');
+                section.show();
+                lista.empty();
+                
+                const downloadUrl = '@Url.Action("DownloadFile", "Salarios")';
+                
+                archivos.forEach(function(archivo) {
+                    const extension = archivo.extension.replace('.', '');
+                    let iconClass = 'fe-file';
+                    if (['pdf'].includes(extension)) iconClass = 'fe-file-text';
+                    else if (['doc', 'docx'].includes(extension)) iconClass = 'fe-file-text';
+                    else if (['xls', 'xlsx', 'csv'].includes(extension)) iconClass = 'fe-grid';
+                    else if (['jpg', 'jpeg', 'png', 'gif'].includes(extension)) iconClass = 'fe-image';
+                    
+                    const deleteButton = permitirEliminar ? `
+                        <button type="button" class="btn btn-sm btn-danger" onclick="eliminarArchivo(${archivo.id}, '${archivo.fileName}')">
+                            <i class="fe fe-trash-2"></i>
+                        </button>
+                    ` : '';
+                    
+                    const fileHtml = `
+                        <div class="file-item" id="file-${archivo.id}">
+                            <div class="file-item-info">
+                                <i class="fe ${iconClass} file-item-icon"></i>
+                                <div class="file-item-details">
+                                    <div class="file-item-name">${archivo.fileName}</div>
+                                    <div class="file-item-size">Subido: ${new Date(archivo.uploadedAt).toLocaleDateString('es-AR')}</div>
+                                </div>
+                            </div>
+                            <div class="file-item-actions">
+                                <a href="${downloadUrl}?fileId=${archivo.id}" class="btn btn-sm btn-success" target="_blank">
+                                    <i class="fe fe-download"></i>
+                                </a>
+                                ${deleteButton}
+                            </div>
+                        </div>
+                    `;
+                    lista.append(fileHtml);
+                });
+            }
+            
+            // Función para eliminar archivo
+            window.eliminarArchivo = function(fileId, fileName) {
+                if (!confirm(`¿Está seguro de que desea eliminar el archivo "${fileName}"?`)) {
+                    return;
+                }
+                
+                $.ajax({
+                    url: '@Url.Action("DeleteFile", "Salarios")',
+                    type: 'POST',
+                    data: {
+                        fileId: fileId,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(response) {
+                        // Eliminar el elemento del DOM
+                        $('#file-' + fileId).fadeOut(300, function() {
+                            $(this).remove();
+                            
+                            // Si no quedan más archivos, ocultar la sección
+                            if ($('#archivosList .file-item').length === 0) {
+                                $('#archivosListSection').hide();
+                            }
+                        });
+                        
+                        mostrarNotificacion('success', response.message || 'Archivo eliminado exitosamente');
+                    },
+                    error: function(xhr) {
+                        const message = xhr.responseJSON?.message || 'Error al eliminar el archivo';
+                        mostrarNotificacion('error', message);
+                    }
+                });
+            };
+            
+            // Función para editar reporte
+            window.editarReporte = function(id) {
+                $.ajax({
+                    url: '@Url.Action("GetReporteDetalle", "Salarios")',
+                    type: 'GET',
+                    data: { id: id },
+                    success: function(data) {
+                        initDropzone();
+                        $('#reporteId').val(data.id);
+                        $('#reporteClienteId').val(data.clientId);
+                        $('#reporteTipo').val(data.reportType).prop('disabled', false);
+                        $('#reporteMes').val(data.month).prop('disabled', false);
+                        $('#reporteAnio').val(data.year).prop('disabled', false);
+                        $('#reporteEstado').val(data.status).prop('disabled', false);
+                        
+                        if (data.files && data.files.length > 0) {
+                            mostrarArchivosExistentes(data.files, true); // Con botón eliminar
+                        }
+                        
+                        $('#myDropzone').show();
+                        $('#btnGuardarReporte').show();
+                        $('#reporteModalLabel').text('Editar Reporte');
+                        $('#reporteModal').modal('show');
+                    }
+                });
+            };
+            
+            // Función para eliminar reporte
+            window.eliminarReporte = function(id) {
+                if (!confirm('¿Está seguro de eliminar este reporte?')) return;
+                
+                $.ajax({
+                    url: '@Url.Action("DeleteReporte", "Salarios")',
+                    type: 'POST',
+                    data: {
+                        id: id,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(response) {
+                        const mensaje = response.message || 'Reporte eliminado correctamente';
+                        notyf.success(mensaje);
+                        cargarReportes();
+                    },
+                    error: function(xhr) {
+                        let mensaje = 'Error al eliminar el reporte';
+                        
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            mensaje = xhr.responseJSON.message;
+                        } else if (xhr.responseText) {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                mensaje = response.message || xhr.responseText;
+                            } catch (e) {
+                                mensaje = xhr.responseText;
+                            }
+                        }
+                        
+                        notyf.error(mensaje);
+                    }
+                });
+            };
+            
+            // Función para guardar reporte
+            function guardarReporte() {
+                debugger
+                const form = $('#reporteForm');
+                if (!form[0].checkValidity()) {
+                    form[0].reportValidity();
+                    return;
+                }
+                
+                const formData = new FormData();
+                formData.append('Id', $('#reporteId').val());
+                formData.append('ClientId', $('#reporteClienteId').val());
+                formData.append('ReportType', $('#reporteTipo').val());
+                formData.append('Month', $('#reporteMes').val());
+                formData.append('Year', $('#reporteAnio').val());
+                formData.append('Status', $('#reporteEstado').val());
+                
+                if (myDropzone) {
+                    const files = myDropzone.getAcceptedFiles();
+                    files.forEach(function(file) {
+                        formData.append('Files', file);
+                    });
+                }
+                
+                const reporteId = parseInt($('#reporteId').val());
+                const url = reporteId > 0 
+                    ? '@Url.Action("UpdateReporte", "Salarios")'
+                    : '@Url.Action("CreateReporte", "Salarios")';
+                
+                $.ajax({
+                    url: url,
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(response) {
+                        const mensaje = response.message || 'Reporte guardado correctamente';
+                        notyf.success(mensaje);
+                        $('#reporteModal').modal('hide');
+                        cargarReportes();
+                    },
+                    error: function(xhr) {
+                        let mensaje = 'Error al guardar el reporte';
+                        
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            mensaje = xhr.responseJSON.message;
+                        } else if (xhr.responseText) {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                mensaje = response.message || xhr.responseText;
+                            } catch (e) {
+                                mensaje = xhr.responseText;
+                            }
+                        }
+                        
+                        notyf.error(mensaje);
+                    }
+                });
+            }
+            
+            // Función para limpiar formulario
+            function limpiarFormulario() {
+                $('#reporteForm')[0].reset();
+                $('#reporteId').val('0');
+                $('#reporteTipo, #reporteMes, #reporteAnio, #reporteEstado')
+                    .prop('disabled', false);
+                $('#btnGuardarReporte').show();
+                $('#myDropzone').show();
+                $('#reporteAnio').val(new Date().getFullYear());
+                archivosSubidos = [];
+                $('#archivosListSection').hide();
+                $('#archivosList').empty();
+                
+                if (myDropzone) {
+                    myDropzone.removeAllFiles();
+                }
+            }
+            
+            // Limpiar formulario al cerrar modal
+            $('#reporteModal').on('hidden.bs.modal', function() {
+                limpiarFormulario();
+            });
+            
+            // ============================================
+            // FUNCIÓN PARA VALIDAR REPORTE MONTHLY
+            // ============================================
+            let currentReportId = null;
+            
+            window.validarReporte = function(reportId) {
+                currentReportId = reportId;
+                
+                // Mostrar modal en Step 1
+                $('#validacionModal').modal('show');
+                mostrarStep1();
+                
+                $('#validacionLoading').show();
+                $('#validacionStep1').hide();
+                $('#validacionError').hide();
+                
+                // Limpiar resultados anteriores (incluyendo validación de PERIODO y CUIL)
+                $('#periodValidacionResumen').remove();
+                $('#cuilValidacionResumen').remove();
+                $('#validacionLista').empty();
+                $('#validacionResumen').show();
+                $('#validacionLista').show();
+                
+                // Llamar al endpoint de validación
+                $.ajax({
+                    url: '@Url.Action("ValidateTaxReport", "Impuestos")',
+                    type: 'POST',
+                    data: {
+                        reportId: reportId,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(validation) {
+                        $('#validacionLoading').hide();
+                        mostrarResultadosValidacion(validation, reportId);
+                    },
+                    error: function(xhr) {
+                        $('#validacionLoading').hide();
+                        $('#validacionError').show();
+                        
+                        let mensaje = 'Error al validar el reporte';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            mensaje = xhr.responseJSON.message;
+                        } else if (xhr.responseText) {
+                            try {
+                                const response = JSON.parse(xhr.responseText);
+                                mensaje = response.message || xhr.responseText;
+                            } catch (e) {
+                                mensaje = xhr.responseText;
+                            }
+                        }
+                        
+                        $('#validacionErrorText').text(mensaje);
+                    }
+                });
+            };
+            
+            // Funciones para controlar los steps
+            function mostrarStep1() {
+                $('#validacionStep').text('Paso 1 de 2');
+                $('#validacionStep1').show();
+                $('#validacionStep2').hide();
+                $('#btnContinuarEmail').hide();
+                $('#btnVolverValidacion').hide();
+                $('#btnEnviarEmail').hide();
+            }
+            
+            function mostrarStep2() {
+                $('#validacionStep').text('Paso 2 de 2');
+                $('#validacionStep1').hide();
+                $('#validacionStep2').show();
+                $('#btnContinuarEmail').hide();
+                $('#btnVolverValidacion').show();
+                $('#btnEnviarEmail').show();
+                
+                // Cargar preview del email y emails del cliente
+                if (currentReportId) {
+                    cargarEmailPreview(currentReportId);
+                }
+            }
+            
+            // Event handlers para botones de navegación
+            $('#btnContinuarEmail').on('click', function() {
+                mostrarStep2();
+            });
+            
+            $('#btnVolverValidacion').on('click', function() {
+                mostrarStep1();
+                $('#btnContinuarEmail').show();
+            });
+            
+            // Función para mostrar resultados de validación
+            function mostrarResultadosValidacion(validation, reportId) {
+                $('#validacionStep1').show();
+                
+                // MOSTRAR VALIDACIÓN DE PERIODO (PRIMERA SECCIÓN)
+                if (validation.periodValidation) {
+                    const periodValidation = validation.periodValidation;
+                    const periodIsValid = periodValidation.isValid;
+                    
+                    // Crear sección de validación de PERIODO
+                    const periodAlertClass = periodIsValid ? 'alert-success' : 'alert-danger';
+                    const periodIcon = periodIsValid ? 'fe-check-circle' : 'fe-x-circle';
+                    const periodStatusText = periodIsValid ? 'Validación de Período Exitosa' : 'Error en Validación de Período';
+                    
+                    let periodHtml = `
+                        <div class="alert ${periodAlertClass} mb-4" id="periodValidacionResumen">
+                            <h6 class="alert-heading mb-2">
+                                <i class="fe ${periodIcon} me-2"></i>${periodStatusText}
+                            </h6>
+                    `;
+                    
+                    if (periodIsValid) {
+                        periodHtml += `
+                            <p class="mb-2">
+                                <strong>✓ Período Validado:</strong> ${periodValidation.expectedPeriod || 'N/A'}
+                            </p>
+                            <p class="mb-0 text-muted">
+                                <small>Todos los documentos corresponden al período del reporte.</small>
+                            </p>
+                        `;
+                    } else {
+                        periodHtml += `
+                            <p class="mb-2">
+                                <strong>✗ Error:</strong> ${periodValidation.errorMessage || 'Los documentos no corresponden al período esperado'}
+                            </p>
+                        `;
+                        
+                        if (periodValidation.expectedPeriod) {
+                            periodHtml += `<p class="mb-2"><strong>Período Esperado:</strong> ${periodValidation.expectedPeriod}</p>`;
+                        }
+                        
+                        // Mostrar detalles por archivo
+                        if (periodValidation.fileValidations && periodValidation.fileValidations.length > 0) {
+                            periodHtml += '<div class="mt-3"><strong>Detalle por archivo:</strong><ul class="mb-0 mt-2">';
+                            
+                            periodValidation.fileValidations.forEach(function(fileVal) {
+                                const fileIcon = fileVal.status === 'Match' ? '✓' : 
+                                               fileVal.status === 'Mismatch' ? '✗' : '?';
+                                const fileStatusClass = fileVal.status === 'Match' ? 'text-success' : 
+                                                       fileVal.status === 'Mismatch' ? 'text-danger' : 'text-warning';
+                                
+                                let fileStatusText = '';
+                                if (fileVal.status === 'Match') {
+                                    fileStatusText = `Período: ${fileVal.extractedPeriod}`;
+                                } else if (fileVal.status === 'Mismatch') {
+                                    fileStatusText = `Período encontrado: ${fileVal.extractedPeriod || 'N/A'} (no coincide)`;
+                                } else if (fileVal.status === 'NotFound') {
+                                    fileStatusText = 'Período no encontrado';
+                                } else {
+                                    fileStatusText = 'Error al procesar';
+                                }
+                                
+                                periodHtml += `
+                                    <li class="${fileStatusClass}">
+                                        <strong>${fileIcon} ${fileVal.fileName}:</strong> ${fileStatusText}
+                                    </li>
+                                `;
+                            });
+                            
+                            periodHtml += '</ul></div>';
+                        }
+                        
+                        periodHtml += `
+                            <div class="mt-3 p-2 bg-white bg-opacity-10 rounded">
+                                <small>
+                                    <i class="fe fe-info me-1"></i>
+                                    <strong>Importante:</strong> Todos los documentos del reporte deben corresponder al mismo período (mes/año). 
+                                    Por favor, verifique los archivos y vuelva a subirlos si es necesario.
+                                </small>
+                            </div>
+                        `;
+                    }
+                    
+                    periodHtml += '</div>';
+                    
+                    // Insertar la validación de PERIODO al inicio de los resultados
+                    $('#validacionStep1').prepend(periodHtml);
+                    
+                    // Si la validación de PERIODO falló, no mostrar el resto
+                    if (!periodIsValid) {
+                        $('#cuilValidacionResumen').hide();
+                        $('#validacionResumen').hide();
+                        $('#validacionLista').hide();
+                        return;
+                    }
+                }
+                
+                // MOSTRAR VALIDACIÓN DE CUIL (SEGUNDA SECCIÓN)
+                if (validation.cuilValidation) {
+                    const cuilValidation = validation.cuilValidation;
+                    const cuilIsValid = cuilValidation.isValid;
+                    
+                    // Crear sección de validación de CUIL
+                    const cuilAlertClass = cuilIsValid ? 'alert-success' : 'alert-danger';
+                    const cuilIcon = cuilIsValid ? 'fe-check-circle' : 'fe-x-circle';
+                    const cuilStatusText = cuilIsValid ? 'Validación de CUIL Exitosa' : 'Error en Validación de CUIL';
+                    
+                    let cuilHtml = `
+                        <div class="alert ${cuilAlertClass} mb-4" id="cuilValidacionResumen">
+                            <h6 class="alert-heading mb-2">
+                                <i class="fe ${cuilIcon} me-2"></i>${cuilStatusText}
+                            </h6>
+                    `;
+                    
+                    if (cuilIsValid) {
+                        cuilHtml += `
+                            <p class="mb-2">
+                                <strong>✓ CUIL Validado:</strong> ${cuilValidation.expectedCuil || 'N/A'}
+                            </p>
+                            <p class="mb-0 text-muted">
+                                <small>Todos los documentos tienen el mismo número de CUIL.</small>
+                            </p>
+                        `;
+                    } else {
+                        cuilHtml += `
+                            <p class="mb-2">
+                                <strong>✗ Error:</strong> ${cuilValidation.errorMessage || 'Los documentos no tienen el mismo CUIL'}
+                            </p>
+                        `;
+                        
+                        if (cuilValidation.expectedCuil) {
+                            cuilHtml += `<p class="mb-2"><strong>CUIL Esperado:</strong> ${cuilValidation.expectedCuil}</p>`;
+                        }
+                        
+                        // Mostrar detalles por archivo
+                        if (cuilValidation.fileValidations && cuilValidation.fileValidations.length > 0) {
+                            cuilHtml += '<div class="mt-3"><strong>Detalle por archivo:</strong><ul class="mb-0 mt-2">';
+                            
+                            cuilValidation.fileValidations.forEach(function(fileVal) {
+                                const fileIcon = fileVal.status === 'Match' ? '✓' : 
+                                               fileVal.status === 'Mismatch' ? '✗' : '?';
+                                const fileStatusClass = fileVal.status === 'Match' ? 'text-success' : 
+                                                       fileVal.status === 'Mismatch' ? 'text-danger' : 'text-warning';
+                                
+                                let fileStatusText = '';
+                                if (fileVal.status === 'Match') {
+                                    fileStatusText = `CUIL: ${fileVal.extractedCuil}`;
+                                } else if (fileVal.status === 'Mismatch') {
+                                    fileStatusText = `CUIL encontrado: ${fileVal.extractedCuil || 'N/A'} (no coincide)`;
+                                } else if (fileVal.status === 'NotFound') {
+                                    fileStatusText = 'CUIL no encontrado';
+                                } else {
+                                    fileStatusText = 'Error al procesar';
+                                }
+                                
+                                cuilHtml += `
+                                    <li class="${fileStatusClass}">
+                                        <strong>${fileIcon} ${fileVal.fileName}:</strong> ${fileStatusText}
+                                    </li>
+                                `;
+                            });
+                            
+                            cuilHtml += '</ul></div>';
+                        }
+                        
+                        cuilHtml += `
+                            <div class="mt-3 p-2 bg-white bg-opacity-10 rounded">
+                                <small>
+                                    <i class="fe fe-info me-1"></i>
+                                    <strong>Importante:</strong> Todos los documentos del reporte deben tener el mismo número de CUIL. 
+                                    Por favor, verifique los archivos y vuelva a subirlos si es necesario.
+                                </small>
+                            </div>
+                        `;
+                    }
+                    
+                    cuilHtml += '</div>';
+                    
+                    // Insertar la validación de CUIL al inicio de los resultados
+                    $('#validacionStep1').prepend(cuilHtml);
+                    
+                    // Si la validación de CUIL falló, no mostrar el resto (valores)
+                    if (!cuilIsValid) {
+                        // Ocultar la sección de comparaciones de valores
+                        $('#validacionResumen').hide();
+                        $('#validacionLista').hide();
+                        return; // No continuar con la visualización de valores
+                    }
+                }
+                
+                // Actualizar resumen (SOLO SE MUESTRA SI CUIL ES VÁLIDO)
+                const resumenBadgeClass = validation.allMatch ? 'success' : 
+                                         validation.matchCount > 0 ? 'warning' : 'error';
+                
+                const resumenIcon = validation.allMatch ? '✓' : 
+                                   validation.matchCount > 0 ? '⚠' : '✗';
+                
+                const resumenText = `
+                    <span class="validation-summary-badge ${resumenBadgeClass}">
+                        ${resumenIcon} ${validation.matchCount} de ${validation.totalCount} documentos coinciden
+                    </span>
+                `;
+                
+                $('#validacionResumenText').html(resumenText);
+                $('#validacionResumen').removeClass('alert-info alert-success alert-warning alert-danger')
+                    .addClass(`alert-${resumenBadgeClass === 'success' ? 'success' : resumenBadgeClass === 'warning' ? 'warning' : 'danger'}`);
+                
+                // Generar lista de comparaciones
+                const lista = $('#validacionLista');
+                lista.empty();
+                
+                validation.comparisons.forEach(function(comp) {
+                    const statusClass = comp.status === 'Match' ? 'success' : 
+                                      comp.status === 'Mismatch' ? 'error' : 'warning';
+                    
+                    const icon = comp.status === 'Match' ? '✓' : 
+                                comp.status === 'Mismatch' ? '✗' : '?';
+                    
+                    const statusText = comp.status === 'Match' ? 'Coincide' : 
+                                      comp.status === 'Mismatch' ? 'No Coincide' : 'Falta PDF';
+                    
+                    // Formatear valores
+                    const excelValueFormatted = comp.excelValue != null ? 
+                        formatCurrency(comp.excelValue) : 'N/A';
+                    const pdfValueFormatted = comp.pdfValue != null ? 
+                        formatCurrency(comp.pdfValue) : 'N/A';
+                    
+                    // Calcular diferencia si hay discrepancia
+                    let differenceHtml = '';
+                    if (comp.status === 'Mismatch' && comp.difference != null) {
+                        const diffFormatted = formatCurrency(Math.abs(comp.difference));
+                        differenceHtml = `
+                            <div class="validation-difference">
+                                <i class="fe fe-alert-triangle me-1"></i>
+                                Diferencia: ${diffFormatted}
+                            </div>
+                        `;
+                    }
+                    
+                    const itemHtml = `
+                        <div class="validation-item ${statusClass}">
+                            <div class="validation-icon">${icon}</div>
+                            <div class="validation-content">
+                                <div class="validation-doc-name">${comp.documentName}</div>
+                                <div class="validation-values">
+                                    <div class="validation-value-item">
+                                        <span class="validation-value-label">Excel</span>
+                                        <span class="validation-value-number">${excelValueFormatted}</span>
+                                    </div>
+                                    <div class="validation-value-item">
+                                        <span class="validation-value-label">PDF</span>
+                                        <span class="validation-value-number">${pdfValueFormatted}</span>
+                                    </div>
+                                    <div class="validation-value-item">
+                                        <span class="validation-value-label">Estado</span>
+                                        <span class="validation-value-number">${statusText}</span>
+                                    </div>
+                                </div>
+                                ${differenceHtml}
+                            </div>
+                        </div>
+                    `;
+                    
+                    lista.append(itemHtml);
+                });
+                
+                // Si la validación fue exitosa, mostrar botón para continuar al envío
+                if (validation.allMatch && validation.totalCount > 0) {
+                    $('#btnContinuarEmail').show();
+                }
+            }
+            
+            // Función para cargar el preview del email
+            function cargarEmailPreview(reportId) {
+                // Cargar el HTML del email en el iframe
+                const previewUrl = '@Url.Action("GetEmailPreview", "Salarios")?reportId=' + reportId;
+                $('#emailPreviewFrame').attr('src', previewUrl);
+                
+                // Cargar emails del cliente para el selector
+                cargarEmailsCliente(reportId);
+            }
+            
+            // Función para cargar emails del cliente en el selector
+            function cargarEmailsCliente(reportId) {
+                $.ajax({
+                    url: '@Url.Action("GetClientEmailsForReport", "Salarios")',
+                    type: 'GET',
+                    data: { reportId: reportId },
+                    success: function(response) {
+                        const select = $('#emailCcSelect');
+                        // Limpiar opciones dinámicas (mantener "Ninguno" y "Todos")
+                        select.find('option').not('[value="none"], [value="all"]').remove();
+                        
+                        if (response.emails && response.emails.length > 0) {
+                            // Agregar email principal primero
+                            if (response.primaryEmail) {
+                                select.append(
+                                    $('<option></option>')
+                                        .val(response.primaryEmail)
+                                        .text(`${response.primaryName || 'Principal'} - ${response.primaryEmail} (Principal)`)
+                                );
+                            }
+                            
+                            // Agregar cada email individual relacionado
+                            response.emails.forEach(function(email) {
+                                select.append(
+                                    $('<option></option>')
+                                        .val(email.email)
+                                        .text(`${email.name} - ${email.email}`)
+                                );
+                            });
+                        } else {
+                            // Si no hay emails adicionales, ocultar la opción "Todos"
+                            select.find('option[value="all"]').hide();
+                        }
+                    },
+                    error: function() {
+                        console.warn('No se pudieron cargar los emails del cliente');
+                    }
+                });
+            }
+            
+            // Función para enviar el email al cliente
+            function enviarEmailValidacion(reportId) {
+                // Obtener emails seleccionados
+                const selectedOptions = $('#emailCcSelect').val() || [];
+                let emailsToSend = [];
+                
+                // Lógica de selección de emails
+                if (selectedOptions.includes('all')) {
+                    // Si se seleccionó "Todos", obtener TODOS los emails (principal + relacionados)
+                    $('#emailCcSelect option').each(function() {
+                        const val = $(this).val();
+                        if (val !== 'none' && val !== 'all' && val) {
+                            emailsToSend.push(val);
+                        }
+                    });
+                } else if (selectedOptions.includes('none') || selectedOptions.length === 0) {
+                    // Si se seleccionó "Ninguno" o no hay selección, solo enviar al email principal
+                    const principalEmail = $('#emailCcSelect option').filter(function() {
+                        return $(this).text().includes('(Principal)');
+                    }).val();
+                    
+                    if (principalEmail) {
+                        emailsToSend.push(principalEmail);
+                    }
+                } else {
+                    // Enviar solo a los emails seleccionados específicamente
+                    emailsToSend = selectedOptions.filter(val => val !== 'none' && val !== 'all');
+                }
+                
+                // Confirmar antes de enviar
+                let confirmMessage = '¿Está seguro de enviar el email?';
+                if (emailsToSend.length === 1) {
+                    confirmMessage += `\n\nSe enviará a 1 destinatario.`;
+                } else if (emailsToSend.length > 1) {
+                    confirmMessage += `\n\nSe enviará a ${emailsToSend.length} destinatarios.`;
+                } else {
+                    notyf.error('Debe seleccionar al menos un destinatario');
+                    return;
+                }
+                
+                if (!confirm(confirmMessage)) {
+                    return;
+                }
+                
+                // Deshabilitar botón y mostrar estado de envío
+                const $btn = $('#btnEnviarEmail');
+                const originalText = $btn.html();
+                $btn.prop('disabled', true).html('<i class="spinner-border spinner-border-sm me-2"></i>Enviando...');
+                
+                $.ajax({
+                    url: '@Url.Action("SendValidationEmail", "Salarios")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        reportId: reportId,
+                        recipientEmails: emailsToSend, // Cambiar nombre de propiedad para claridad
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    }),
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function(response) {
+                        notyf.success(response.message || 'Email enviado exitosamente');
+                        
+                        // Cerrar modal después de 2 segundos
+                        setTimeout(function() {
+                            $('#validacionModal').modal('hide');
+                            // Recargar la tabla de reportes
+                            if (clienteSeleccionado) {
+                                cargarReportes(clienteSeleccionado);
+                            }
+                        }, 2000);
+                    },
+                    error: function(xhr) {
+                        let mensaje = 'Error al enviar el email';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            mensaje = xhr.responseJSON.message;
+                        }
+                        notyf.error(mensaje);
+                        
+                        // Restaurar botón
+                        $btn.prop('disabled', false).html(originalText);
+                    }
+                });
+            }
+            
+            // Conectar el botón enviar email con la función
+            $('#btnEnviarEmail').off('click').on('click', function() {
+                if (currentReportId) {
+                    enviarEmailValidacion(currentReportId);
+                }
+            });
+            
+            // Función auxiliar para formatear moneda
+            function formatCurrency(value) {
+                return new Intl.NumberFormat('es-AR', {
+                    style: 'currency',
+                    currency: 'ARS',
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(value);
+            }
+        });
+    </script>
+    
+    @Html.AntiForgeryToken()
+}

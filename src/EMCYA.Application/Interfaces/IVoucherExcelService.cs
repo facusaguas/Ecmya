@@ -22,6 +22,13 @@ public interface IVoucherExcelService
         int year);
 
     /// <summary>
+    /// Genera un archivo Excel desde los datos procesados en la base de datos
+    /// </summary>
+    /// <param name="reportId">ID del reporte</param>
+    /// <returns>Bytes del archivo Excel generado</returns>
+    Task<byte[]> GenerateExcelFromReportAsync(int reportId);
+
+    /// <summary>
     /// Genera y guarda un archivo Excel en la ruta especificada
     /// </summary>
     /// <param name="results">Lista de resultados del procesamiento</param>

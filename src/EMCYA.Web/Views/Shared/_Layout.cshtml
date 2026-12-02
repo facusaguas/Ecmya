@@ -26,6 +26,7 @@
 
     <!-- Feather CSS -->
     <link rel="stylesheet" href="~/assets/plugins/feather/feather.css">
+    <link rel="stylesheet" href="~/assets/plugins/feather/feather.css">
 
     <!-- Main CSS -->
     <link rel="stylesheet" href="~/assets/css/style.css">
@@ -144,8 +145,11 @@
                             </a>
                             <ul>
                                 <li>
+                                    <a asp-controller="Impuestos" asp-action="Index">Reportes</a>
+                                </li>
+                                <li>
                                     <a asp-controller="Comprobantes" asp-action="Index" class="@(ViewData["ActiveMenu"]?.ToString() == "Comprobantes" ? "active" : "")">
-                                        <i class="fe fe-cpu"></i> Comprobantes
+                                        Comprobantes
                                     </a>
                                 </li>
                             </ul>
@@ -159,12 +163,6 @@
                             <ul>
                                 <li>
                                     <a asp-controller="Salarios" asp-action="Reportes">Reportes</a>
-                                </li>
-                                <li>
-                                    <a asp-controller="Salarios" asp-action="Liquidaciones">Liquidaciones</a>
-                                </li>
-                                <li>
-                                    <a asp-controller="Salarios" asp-action="Configuracion">Configuración</a>
                                 </li>
                             </ul>
                         </li>

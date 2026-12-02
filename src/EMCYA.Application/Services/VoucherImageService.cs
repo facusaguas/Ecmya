@@ -1,4 +1,5 @@
 using EMCYA.Application.Abstractions;
+using EMCYA.Application.DTOs;
 using EMCYA.Application.Interfaces;
 using EMCYA.Domain.Entities;
 using EMCYA.Infrastructure.Persistence;
@@ -466,6 +467,32 @@ public class VoucherImageService : IVoucherImageService
         }
         
         return File.Exists(physicalPath) ? physicalPath : null;
+    }
+
+    public async Task<VoucherImageDto?> GetImageByIdAsync(int imageId)
+    {
+        var image = await _db.Set<VoucherImage>().FindAsync(imageId);
+        if (image == null)
+            return null;
+
+        return new VoucherImageDto
+        {
+            Id = image.Id,
+            VoucherReportId = image.VoucherReportId,
+            FileName = image.FileName,
+            Extension = image.Extension,
+            FilePath = image.FilePath,
+            UploadedAt = image.UploadedAt,
+            IsFromPdf = image.IsFromPdf,
+            SourcePdfFileName = image.SourcePdfFileName,
+            PdfPageNumber = image.PdfPageNumber,
+            AiExtractedTotal = image.AiExtractedTotal,
+            AiExtractedDate = image.AiExtractedDate,
+            AiExtractedVendor = image.AiExtractedVendor,
+            AiConfidence = image.AiConfidence,
+            AiProcessingError = image.AiProcessingError,
+            ProcessData = image.ProcessData
+        };
     }
 
     private string? ValidateFile(IFormFile file)

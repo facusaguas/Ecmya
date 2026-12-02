@@ -49,7 +49,15 @@ public class EmailService : IEmailService
                 return "<p>Error: Reporte no encontrado</p>";
             }
 
-            return GenerateEmailHtml(report);
+            // Generate appropriate HTML based on report type
+            if (report.ReportType.Equals("Reporte Impuestos Mensual", StringComparison.OrdinalIgnoreCase))
+            {
+                return GenerateTaxEmailHtml(report);
+            }
+            else
+            {
+                return GenerateEmailHtml(report);
+            }
         }
         catch (Exception ex)
         {
@@ -134,7 +142,16 @@ public class EmailService : IEmailService
             
             message.Subject = $"{clientName} - PREV {report.Month:D2}/{report.Year} ({clientName} - PREV {report.Month:D2}/{report.Year})";
             message.IsBodyHtml = true;
-            message.Body = GenerateEmailHtml(report);
+            
+            // Use appropriate email template based on report type
+            if (report.ReportType.Equals("Reporte Impuestos Mensual", StringComparison.OrdinalIgnoreCase))
+            {
+                message.Body = GenerateTaxEmailHtml(report);
+            }
+            else
+            {
+                message.Body = GenerateEmailHtml(report);
+            }
 
             // Attach all files except "Proyeccion"
             var filesToAttach = report.Files
@@ -437,5 +454,174 @@ public class EmailService : IEmailService
             12 => "Diciembre",
             _ => "Desconocido"
         };
+    }
+
+    /// <summary>
+    /// Generates the HTML content for tax report emails
+    /// Format: client name header, period, table with IVA, IIBB, and TEM
+    /// </summary>
+    private string GenerateTaxEmailHtml(Report report)
+    {
+        var clientName = !string.IsNullOrEmpty(report.Client.Company) 
+            ? report.Client.Company 
+            : $"{report.Client.FirstName} {report.Client.LastName}";
+
+        var monthName = GetSpanishMonthName(report.Month).ToUpper();
+        var periodText = $"PERÍODO FISCAL {monthName} {report.Year}";
+
+        // Log the values for debugging
+        _logger.LogInformation(
+            "Generating tax email for report {ReportId} - IVA: {IVA}, IIBB: {IIBB}, TEM: {TEM}",
+            report.Id, report.IvaValue, report.IibbValue, report.TemValue);
+
+        // Calculate total
+        var total = (report.IvaValue ?? 0) + 
+                    (report.IibbValue ?? 0) + 
+                    (report.TemValue ?? 0);
+
+        // Generate VTO dates (typically 20th of next month for IVA, 15th for IIBB, 10th for TEM)
+        var nextMonth = report.Month == 12 ? 1 : report.Month + 1;
+        var vtoYear = report.Month == 12 ? report.Year + 1 : report.Year;
+
+        var ivaVto = new DateTime(vtoYear, nextMonth, 20).ToString("dd/MM/yyyy");
+        var iibbVto = new DateTime(vtoYear, nextMonth, 15).ToString("dd/MM/yyyy");
+        var temVto = new DateTime(vtoYear, nextMonth, 10).ToString("dd/MM/yyyy");
+        var informeDate = DateTime.Now.ToString("dd/MM/yyyy");
+
+        var html = new StringBuilder();
+        html.Append(@"
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='utf-8'>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        .report-container {
+            max-width: 600px;
+            margin: 0 auto;
+            border: 2px solid #000;
+            padding: 0;
+        }
+        .header {
+            background-color: #fff;
+            border-bottom: 2px solid #000;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .period {
+            background-color: #fff;
+            border-bottom: 2px solid #000;
+            padding: 12px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            background-color: #fff;
+            border-bottom: 2px solid #000;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            text-decoration: underline;
+        }
+        td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #000;
+        }
+        td:first-child {
+            text-align: center;
+        }
+        .total-row {
+            border-top: 2px solid #000;
+            font-weight: bold;
+        }
+        .footer {
+            background-color: #fff;
+            border-top: 2px solid #000;
+            padding: 12px;
+            text-align: center;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class='report-container'>
+        <div class='header'>");
+        html.Append(clientName.ToUpper());
+        html.Append(@"</div>
+        <div class='period'>");
+        html.Append(periodText);
+        html.Append(@"</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>IMPUESTO</th>
+                    <th>IMPORTE</th>
+                    <th>VTO</th>
+                </tr>
+            </thead>
+            <tbody>");
+
+        // IVA row
+        if (report.IvaValue.HasValue && report.IvaValue.Value > 0)
+        {
+            html.Append($@"
+                <tr>
+                    <td>IVA</td>
+                    <td>$ {report.IvaValue.Value:N2}</td>
+                    <td>{ivaVto}</td>
+                </tr>");
+        }
+
+        // Ingresos Brutos row
+        if (report.IibbValue.HasValue && report.IibbValue.Value > 0)
+        {
+            html.Append($@"
+                <tr>
+                    <td>INGRESOS BRUTOS</td>
+                    <td>$ {report.IibbValue.Value:N2}</td>
+                    <td>{iibbVto}</td>
+                </tr>");
+        }
+
+        // TEM row
+        if (report.TemValue.HasValue && report.TemValue.Value > 0)
+        {
+            html.Append($@"
+                <tr>
+                    <td>TEM</td>
+                    <td>$ {report.TemValue.Value:N2}</td>
+                    <td>{temVto}</td>
+                </tr>");
+        }
+
+        // Total row
+        html.Append($@"
+                <tr class='total-row'>
+                    <td colspan='1'>TOTAL</td>
+                    <td>$ {total:N2}</td>
+                </tr>");
+
+        html.Append(@"
+            </tbody>
+        </table>
+        <div class='footer'>Informe al&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;");
+        html.Append(informeDate);
+        html.Append(@"</div>
+    </div>
+</body>
+</html>");
+
+        return html.ToString();
     }
 }

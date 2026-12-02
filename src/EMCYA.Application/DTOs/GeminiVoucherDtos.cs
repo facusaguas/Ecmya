@@ -313,4 +313,40 @@ public class GeminiConfiguration
     /// Máximo de reintentos por imagen
     /// </summary>
     public int MaxRetries { get; set; } = 2;
+
+    /// <summary>
+    /// Máximo de requests concurrentes a Gemini API
+    /// </summary>
+    public int MaxConcurrentRequests { get; set; } = 5;
+
+    /// <summary>
+    /// Configuración de optimización de imágenes
+    /// </summary>
+    public ImageOptimizationConfig ImageOptimization { get; set; } = new();
+}
+
+/// <summary>
+/// Configuración para la optimización de imágenes antes de enviar a Gemini
+/// </summary>
+public class ImageOptimizationConfig
+{
+    /// <summary>
+    /// Habilitar optimización de imágenes
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// Ancho máximo de la imagen
+    /// </summary>
+    public int MaxWidth { get; set; } = 1024;
+
+    /// <summary>
+    /// Alto máximo de la imagen
+    /// </summary>
+    public int MaxHeight { get; set; } = 1024;
+
+    /// <summary>
+    /// Calidad JPEG (1-100)
+    /// </summary>
+    public int JpegQuality { get; set; } = 85;
 }

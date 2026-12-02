@@ -106,11 +106,15 @@ public class VoucherReportService : IVoucherReportService
                 Extension = vi.Extension,
                 FilePath = vi.FilePath,
                 UploadedAt = vi.UploadedAt,
+                IsFromPdf = vi.IsFromPdf,
+                SourcePdfFileName = vi.SourcePdfFileName,
+                PdfPageNumber = vi.PdfPageNumber,
                 AiExtractedTotal = vi.AiExtractedTotal,
                 AiConfidence = vi.AiConfidence,
                 AiExtractedDate = vi.AiExtractedDate,
                 AiExtractedVendor = vi.AiExtractedVendor,
-                AiProcessingError = vi.AiProcessingError
+                AiProcessingError = vi.AiProcessingError,
+                ProcessData = vi.ProcessData
             }).ToList()
         };
     }
@@ -409,6 +413,7 @@ public class VoucherReportService : IVoucherReportService
                     image.AiExtractedDate = item.ExtractedDate;
                     image.AiExtractedVendor = item.ExtractedVendor;
                     image.AiProcessingError = item.Error;
+                    image.ProcessData = item.ProcessDataJson; // Guardar JSON completo
 
                     // Contar como procesada (aunque haya tenido error)
                     processedCount++;

@@ -132,7 +132,14 @@ public class VoucherProcessingBackgroundService
                     Confidence = r.Success && r.ExtractedData != null ? r.ExtractedData.Confianza : null,
                     ExtractedDate = r.Success && r.ExtractedData != null ? ParseDate(r.ExtractedData.FechaEmision) : null,
                     ExtractedVendor = r.Success && r.ExtractedData != null ? r.ExtractedData.RazonSocialCliente : null,
-                    Error = !r.Success ? r.Error : (r.ExtractedData?.MensajeError)
+                    Error = !r.Success ? r.Error : (r.ExtractedData?.MensajeError),
+                    ProcessDataJson = r.ExtractedData != null 
+                        ? System.Text.Json.JsonSerializer.Serialize(r.ExtractedData, new System.Text.Json.JsonSerializerOptions 
+                        { 
+                            WriteIndented = false,
+                            PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+                        })
+                        : null
                 })
                 .ToList();
 
@@ -140,23 +147,6 @@ public class VoucherProcessingBackgroundService
             
             _logger.LogInformation("Saved {Count} AI extracted data records for report {ReportId}", 
                 aiExtractedData.Count, reportId);
-
-            // Generar Excel con los resultados
-            _logger.LogInformation("Generating Excel for report {ReportId}", reportId);
-
-            var excelBytes = _voucherExcelService.GenerateExcel(
-                results,
-                report.ClientName,
-                report.Month,
-                report.Year
-            );
-
-            // Guardar Excel
-            var excelPath = await _voucherReportService.SaveExcelBytesAsync(
-                reportId,
-                excelBytes,
-                $"Comprobantes_{report.ClientId}_{report.Month:D2}_{report.Year}.xlsx"
-            );
 
             // Calcular totales
             var totalAmount = results
@@ -170,10 +160,10 @@ public class VoucherProcessingBackgroundService
                 "Processing summary for report {ReportId}: Total images={Total}, Success={Success}, Errors={Errors}, TotalAmount={Amount:C}",
                 reportId, results.Count, successCount, errorCount, totalAmount);
 
-            // Actualizar estado final
+            // Actualizar estado final (SIN generar Excel aquí)
             var finalStatus = errorCount == 0 ? "Completado" : "Completado con errores";
             
-            var updateSuccess = await _voucherReportService.UpdateStatusAsync(reportId, finalStatus, excelPath);
+            var updateSuccess = await _voucherReportService.UpdateStatusAsync(reportId, finalStatus);
             
             if (!updateSuccess)
             {
@@ -208,6 +198,14 @@ public class VoucherProcessingBackgroundService
 
             var extractedData = await _geminiVoucherService.ProcessImageAsync(imagePath);
 
+            // Serializar JSON completo
+            var processDataJson = System.Text.Json.JsonSerializer.Serialize(extractedData,
+                new System.Text.Json.JsonSerializerOptions
+                {
+                    WriteIndented = false,
+                    PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+                });
+
             var aiData = new List<AiExtractedDataDto>
             {
                 new AiExtractedDataDto
@@ -217,7 +215,8 @@ public class VoucherProcessingBackgroundService
                     Confidence = extractedData.Confianza,
                     ExtractedDate = ParseDate(extractedData.FechaEmision),
                     ExtractedVendor = extractedData.RazonSocialCliente,
-                    Error = extractedData.MensajeError
+                    Error = extractedData.MensajeError,
+                    ProcessDataJson = processDataJson
                 }
             };
 
@@ -242,6 +241,110 @@ public class VoucherProcessingBackgroundService
             await _voucherReportService.SaveAiExtractedDataAsync(reportId, aiData);
             
             throw; // Re-throw para Hangfire retry
+        }
+    }
+
+    /// <summary>
+    /// Reprocesa una sola imagen que falló anteriormente
+    /// Llamado desde el botón "Reprocesar" en la UI
+    /// </summary>
+    public async Task ReprocessSingleImageAsync(int imageId)
+    {
+        try
+        {
+            _logger.LogInformation("=== [REPROCESS] Starting reprocessing for image {ImageId} ===", imageId);
+
+            // Obtener información de la imagen desde el reporte service (que tiene acceso completo)
+            var image = await _voucherReportService.GetImageByIdAsync(imageId);
+            if (image == null)
+            {
+                _logger.LogError("Image {ImageId} not found", imageId);
+                return;
+            }
+
+            // Obtener la ruta física de la imagen
+            var physicalPath = await _voucherImageService.GetImagePhysicalPathAsync(imageId);
+            if (string.IsNullOrEmpty(physicalPath) || !System.IO.File.Exists(physicalPath))
+            {
+                _logger.LogError("Physical file not found for image {ImageId} at path {Path}", 
+                    imageId, physicalPath);
+                
+                // Guardar el error
+                var errorData = new List<AiExtractedDataDto>
+                {
+                    new AiExtractedDataDto
+                    {
+                        ImageId = imageId,
+                        Error = "Archivo físico no encontrado"
+                    }
+                };
+                await _voucherReportService.SaveAiExtractedDataAsync(image.VoucherReportId, errorData);
+                return;
+            }
+
+            _logger.LogInformation("Reprocessing image {ImageId} from report {ReportId} with Gemini", 
+                imageId, image.VoucherReportId);
+
+            // Procesar la imagen con Gemini
+            var extractedData = await _geminiVoucherService.ProcessImageAsync(physicalPath);
+
+            // Serializar el JSON completo
+            var processDataJson = System.Text.Json.JsonSerializer.Serialize(extractedData, 
+                new System.Text.Json.JsonSerializerOptions 
+                { 
+                    WriteIndented = false,
+                    PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+                });
+
+            // Guardar los datos extraídos
+            var aiData = new List<AiExtractedDataDto>
+            {
+                new AiExtractedDataDto
+                {
+                    ImageId = imageId,
+                    ExtractedTotal = extractedData.ImporteTotalComprobante,
+                    Confidence = extractedData.Confianza,
+                    ExtractedDate = ParseDate(extractedData.FechaEmision),
+                    ExtractedVendor = extractedData.RazonSocialCliente,
+                    Error = extractedData.MensajeError,
+                    ProcessDataJson = processDataJson
+                }
+            };
+
+            await _voucherReportService.SaveAiExtractedDataAsync(image.VoucherReportId, aiData);
+
+            var status = extractedData.ImporteTotalComprobante.HasValue ? "exitosamente" : "con errores";
+            _logger.LogInformation(
+                "=== [REPROCESS] Image {ImageId} reprocessed {Status}. Total: {Total}, Confidence: {Confidence} ===",
+                imageId, status, extractedData.ImporteTotalComprobante, extractedData.Confianza);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "=== [REPROCESS] ERROR reprocessing image {ImageId} ===", imageId);
+            
+            // Intentar guardar el error si tenemos acceso a la imagen
+            try
+            {
+                var image = await _voucherReportService.GetImageByIdAsync(imageId);
+                if (image != null)
+                {
+                    var errorData = new List<AiExtractedDataDto>
+                    {
+                        new AiExtractedDataDto
+                        {
+                            ImageId = imageId,
+                            Error = $"Error al reprocesar: {ex.Message}"
+                        }
+                    };
+                    await _voucherReportService.SaveAiExtractedDataAsync(image.VoucherReportId, errorData);
+                }
+            }
+            catch (Exception innerEx)
+            {
+                _logger.LogError(innerEx, "Failed to save error for image {ImageId}", imageId);
+            }
+            
+            throw; // Re-throw para que Hangfire lo reintente si está configurado
         }
     }
 

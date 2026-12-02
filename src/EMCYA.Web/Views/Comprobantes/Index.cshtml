@@ -618,22 +618,30 @@
                     
                     // Botones según el estado
                     let botonesAccion = '';
+                    
+                    // Siempre mostrar botón de ver (eye)
+                    botonesAccion += `
+                        <button class="btn btn-sm btn-info" onclick="verDetalle(${reporte.id})" title="Ver Detalle">
+                            <i class="fe fe-eye"></i>
+                        </button>
+                    `;
+                    
                     if (reporte.status === 'Nuevo') {
-                        botonesAccion = `
+                        botonesAccion += `
                             <button class="btn btn-sm btn-success btn-process-ai" onclick="procesarConIA(${reporte.id})" title="Procesar con IA">
-                                <i class="fe fe-cpu"></i> Procesar
+                                <i class="fe fe-cpu"></i>
                             </button>
                         `;
                     } else if (reporte.status === 'Procesando') {
-                        botonesAccion = `
+                        botonesAccion += `
                             <button class="btn btn-sm btn-warning processing" disabled title="Procesando...">
-                                <i class="spinner-border spinner-border-sm me-1"></i> Procesando
+                                <i class="spinner-border spinner-border-sm"></i>
                             </button>
                         `;
                     } else if (reporte.status === 'Completado' || reporte.status === 'Completado con errores') {
-                        botonesAccion = `
+                        botonesAccion += `
                             <button class="btn btn-sm btn-success" onclick="descargarExcel(${reporte.id})" title="Descargar Excel">
-                                <i class="fe fe-download"></i> Excel
+                                <i class="fe fe-download"></i>
                             </button>
                             <button class="btn btn-sm btn-primary" onclick="enviarEmail(${reporte.id})" title="Enviar Email">
                                 <i class="fe fe-send"></i>
@@ -642,9 +650,6 @@
                     }
                     
                     botonesAccion += `
-                        <button class="btn btn-sm btn-info" onclick="verReporte(${reporte.id})" title="Ver Detalle">
-                            <i class="fe fe-eye"></i>
-                        </button>
                         <button class="btn btn-sm btn-danger" onclick="eliminarReporte(${reporte.id})" title="Eliminar">
                             <i class="fe fe-trash-2"></i>
                         </button>
@@ -666,7 +671,7 @@
                 
                 dataTable = $('#reportesTable').DataTable({
                     language: {
-                        url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
+                        url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
                     },
                     order: [[5, 'desc']]
                 });
@@ -1123,6 +1128,11 @@
                     clearInterval(intervaloProcesamiento);
                 }
             });
+            
+            // Función global para ver detalle del reporte (redirige a vista completa)
+            window.verDetalle = function(reportId) {
+                window.location.href = '@Url.Action("Details", "Comprobantes")?id=' + reportId;
+            };
         });
     </script>
     

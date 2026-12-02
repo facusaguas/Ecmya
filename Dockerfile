@@ -21,6 +21,17 @@ RUN dotnet publish "EMCYA.Web.csproj" -c Release -o /app/publish /p:UseAppHost=f
 # Etapa final de ejecución
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
+
+# Instalar dependencias nativas necesarias para SkiaSharp y PDFium (Docnet.Core)
+RUN apt-get update && apt-get install -y \
+    libfontconfig1 \
+    libfreetype6 \
+    libx11-6 \
+    libxext6 \
+    libxrender1 \
+    libgdiplus \
+    && rm -rf /var/lib/apt/lists/*
+
 EXPOSE 8080
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "EMCYA.Web.dll"]

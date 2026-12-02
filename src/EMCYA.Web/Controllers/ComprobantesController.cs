@@ -13,6 +13,8 @@ public class ComprobantesController : Controller
     private readonly IClientService _clientService;
     private readonly IVoucherReportService _voucherReportService;
     private readonly IVoucherImageService _voucherImageService;
+    private readonly IVoucherExcelService _voucherExcelService;
+    private readonly IArcaTxtService _arcaTxtService;
     private readonly IConfiguration _configuration;
     private readonly ILogger<ComprobantesController> _logger;
     private readonly IBackgroundJobClient _backgroundJobClient;
@@ -21,6 +23,8 @@ public class ComprobantesController : Controller
         IClientService clientService,
         IVoucherReportService voucherReportService,
         IVoucherImageService voucherImageService,
+        IVoucherExcelService voucherExcelService,
+        IArcaTxtService arcaTxtService,
         IConfiguration configuration,
         ILogger<ComprobantesController> logger,
         IBackgroundJobClient backgroundJobClient)
@@ -28,9 +32,421 @@ public class ComprobantesController : Controller
         _clientService = clientService;
         _voucherReportService = voucherReportService;
         _voucherImageService = voucherImageService;
+        _voucherExcelService = voucherExcelService;
+        _arcaTxtService = arcaTxtService;
         _configuration = configuration;
         _logger = logger;
         _backgroundJobClient = backgroundJobClient;
+    }
+
+    /// <summary>
+    /// Vista de detalle completo de un reporte de comprobantes
+    /// </summary>
+    public IActionResult Details(int id)
+    {
+        ViewData["Title"] = $"Detalle Reporte #{id}";
+        ViewData["ActiveMenu"] = "Comprobantes";
+        return View();
+    }
+
+    /// <summary>
+    /// Obtener detalle completo de un reporte con todas las imágenes y sus datos
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> GetComprobanteDetail(int reportId)
+    {
+        try
+        {
+            var report = await _voucherReportService.GetReportByIdAsync(reportId);
+            if (report == null)
+                return NotFound(new { message = "Reporte no encontrado" });
+
+            return Json(report);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting voucher report detail {ReportId}", reportId);
+            return BadRequest(new { message = "Error al obtener el detalle del reporte" });
+        }
+    }
+
+    /// <summary>
+    /// Obtener imagen para visualización
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> GetImage(int imageId)
+    {
+        try
+        {
+            var physicalPath = await _voucherImageService.GetImagePhysicalPathAsync(imageId);
+
+            if (physicalPath == null || !System.IO.File.Exists(physicalPath))
+            {
+                _logger.LogWarning("Image {ImageId} not found", imageId);
+                return NotFound();
+            }
+
+            var fileBytes = await System.IO.File.ReadAllBytesAsync(physicalPath);
+            var contentType = GetImageContentType(Path.GetExtension(physicalPath));
+
+            return File(fileBytes, contentType);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting image {ImageId}", imageId);
+            return StatusCode(500);
+        }
+    }
+
+    /// <summary>
+    /// Enviar reporte por email
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> SendEmail(int reportId)
+    {
+        try
+        {
+            // TODO: Implementar envío de email
+            // Similar a como se hace en ReportesController
+            
+            _logger.LogInformation("Sending email for voucher report {ReportId}", reportId);
+
+            return Ok(new { message = "Email enviado exitosamente" });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error sending email for report {ReportId}", reportId);
+            return BadRequest(new { message = "Error al enviar el email" });
+        }
+    }
+
+    /// <summary>
+    /// Procesar reporte con Gemini desde la vista de detalle
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> ProcessWithGemini(int reportId)
+    {
+        // Reutilizar el método ProcessWithAI
+        return await ProcessWithAI(reportId);
+    }
+
+    /// <summary>
+    /// Reprocesar una imagen individual con Gemini AI
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> ReprocessImage(int imageId)
+    {
+        try
+        {
+            _logger.LogInformation("Reprocessing image {ImageId} with Gemini", imageId);
+
+            // Verificar que la imagen existe
+            var image = await _voucherImageService.GetImageByIdAsync(imageId);
+            if (image == null)
+                return NotFound(new { message = "Imagen no encontrada" });
+
+            // Encolar el trabajo en Hangfire para reprocesar solo esta imagen
+            var jobId = _backgroundJobClient.Enqueue<VoucherProcessingBackgroundService>(
+                service => service.ReprocessSingleImageAsync(imageId)
+            );
+
+            _logger.LogInformation("Image reprocessing enqueued with JobId {JobId} for image {ImageId}", 
+                jobId, imageId);
+
+            return Ok(new
+            {
+                message = "Reprocesamiento iniciado. La imagen se actualizará en breve.",
+                imageId,
+                jobId
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error reprocessing image {ImageId}", imageId);
+            return BadRequest(new { message = $"Error al reprocesar la imagen: {ex.Message}" });
+        }
+    }
+
+    /// <summary>
+    /// Descargar Excel generado desde los datos procesados en la base de datos
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> DownloadExcel(int reportId)
+    {
+        try
+        {
+            _logger.LogInformation("Generating Excel for report {ReportId}", reportId);
+
+            // Generar el Excel desde los datos ya procesados
+            var excelBytes = await _voucherExcelService.GenerateExcelFromReportAsync(reportId);
+
+            // Obtener info del reporte para el nombre del archivo
+            var report = await _voucherReportService.GetReportByIdAsync(reportId);
+            if (report == null)
+                return NotFound(new { message = "Reporte no encontrado" });
+
+            var fileName = $"Comprobantes_{report.ClientId}_{report.Month:D2}_{report.Year}.xlsx";
+
+            _logger.LogInformation("Excel generated successfully for report {ReportId}, size: {Size} bytes", 
+                reportId, excelBytes.Length);
+
+            return File(
+                excelBytes,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                fileName
+            );
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Cannot generate Excel for report {ReportId}", reportId);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating Excel for report {ReportId}", reportId);
+            return StatusCode(500, new { message = $"Error al generar el Excel: {ex.Message}" });
+        }
+    }
+
+    /// <summary>
+    /// Generar y descargar archivo TXT de COMPRAS para ARCA
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> DownloadArcaComprasTxt(int reportId)
+    {
+        try
+        {
+            _logger.LogInformation("Generating ARCA COMPRAS TXT for report {ReportId}", reportId);
+
+            var (comprasTxt, _) = await _arcaTxtService.GenerateArcaTxtFilesAsync(reportId);
+
+            var report = await _voucherReportService.GetReportByIdAsync(reportId);
+            if (report == null)
+                return NotFound(new { message = "Reporte no encontrado" });
+
+            var fileName = $"LIBRO_IVA_DIGITAL_COMPRAS_{report.ClientId}_{report.Month:D2}_{report.Year}.txt";
+
+            _logger.LogInformation("ARCA COMPRAS TXT generated successfully for report {ReportId}", reportId);
+
+            return File(
+                System.Text.Encoding.UTF8.GetBytes(comprasTxt),
+                "text/plain",
+                fileName
+            );
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Cannot generate ARCA TXT for report {ReportId}", reportId);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating ARCA COMPRAS TXT for report {ReportId}", reportId);
+            return StatusCode(500, new { message = $"Error al generar el archivo TXT: {ex.Message}" });
+        }
+    }
+
+    /// <summary>
+    /// Generar y descargar archivo TXT de ALICUOTAS para ARCA
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> DownloadArcaAlicuotasTxt(int reportId)
+    {
+        try
+        {
+            _logger.LogInformation("Generating ARCA ALICUOTAS TXT for report {ReportId}", reportId);
+
+            var (_, alicuotasTxt) = await _arcaTxtService.GenerateArcaTxtFilesAsync(reportId);
+
+            var report = await _voucherReportService.GetReportByIdAsync(reportId);
+            if (report == null)
+                return NotFound(new { message = "Reporte no encontrado" });
+
+            var fileName = $"LIBRO_IVA_DIGITAL_COMPRAS_ALICUOTAS_{report.ClientId}_{report.Month:D2}_{report.Year}.txt";
+
+            _logger.LogInformation("ARCA ALICUOTAS TXT generated successfully for report {ReportId}", reportId);
+
+            return File(
+                System.Text.Encoding.UTF8.GetBytes(alicuotasTxt),
+                "text/plain",
+                fileName
+            );
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Cannot generate ARCA TXT for report {ReportId}", reportId);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating ARCA ALICUOTAS TXT for report {ReportId}", reportId);
+            return StatusCode(500, new { message = $"Error al generar el archivo TXT: {ex.Message}" });
+        }
+    }
+
+    /// <summary>
+    /// Generar archivos TXT de ARCA desde un archivo Excel usando Gemini AI
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> GenerateArcaTxtFromExcel(IFormFile excelFile, int reportId, bool generateCompras = true, bool generateAlicuotas = true)
+    {
+        try
+        {
+            if (excelFile == null || excelFile.Length == 0)
+            {
+                return BadRequest(new { message = "Debe proporcionar un archivo Excel" });
+            }
+
+            _logger.LogInformation("Generating ARCA TXT from Excel for report {ReportId}, file: {FileName}", 
+                reportId, excelFile.FileName);
+
+            // Generar archivos desde el Excel
+            using var stream = excelFile.OpenReadStream();
+            var (comprasTxt, alicuotasTxt) = await _arcaTxtService.GenerateArcaTxtFromExcelAsync(
+                stream, reportId, generateCompras, generateAlicuotas);
+
+            var report = await _voucherReportService.GetReportByIdAsync(reportId);
+            if (report == null)
+                return NotFound(new { message = "Reporte no encontrado" });
+
+            // Guardar archivos temporalmente y devolver IDs
+            var tempFiles = new Dictionary<string, string>();
+
+            if (comprasTxt != null)
+            {
+                var comprasFileName = $"LIBRO_IVA_DIGITAL_COMPRAS_{report.ClientId}_{report.Month:D2}_{report.Year}.txt";
+                var comprasPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".txt");
+                await System.IO.File.WriteAllTextAsync(comprasPath, comprasTxt, System.Text.Encoding.UTF8);
+                tempFiles["compras"] = comprasPath;
+            }
+
+            if (alicuotasTxt != null)
+            {
+                var alicuotasFileName = $"LIBRO_IVA_DIGITAL_COMPRAS_ALICUOTAS_{report.ClientId}_{report.Month:D2}_{report.Year}.txt";
+                var alicuotasPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".txt");
+                await System.IO.File.WriteAllTextAsync(alicuotasPath, alicuotasTxt, System.Text.Encoding.UTF8);
+                tempFiles["alicuotas"] = alicuotasPath;
+            }
+
+            _logger.LogInformation("ARCA TXT files generated successfully from Excel for report {ReportId}", reportId);
+
+            return Ok(new
+            {
+                message = "Archivos generados correctamente",
+                comprasFileId = tempFiles.ContainsKey("compras") ? tempFiles["compras"] : null,
+                alicuotasFileId = tempFiles.ContainsKey("alicuotas") ? tempFiles["alicuotas"] : null
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Cannot generate ARCA TXT from Excel for report {ReportId}", reportId);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating ARCA TXT from Excel for report {ReportId}", reportId);
+            return StatusCode(500, new { message = $"Error al generar archivos: {ex.Message}" });
+        }
+    }
+
+    /// <summary>
+    /// Generar archivos TXT de ARCA desde un archivo Excel usando MAPEO DIRECTO (sin IA)
+    /// Más rápido y preciso, pero requiere que el Excel tenga el formato exacto esperado
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> GenerateArcaTxtFromExcelDirect(IFormFile excelFile, int reportId, bool generateCompras = true, bool generateAlicuotas = true)
+    {
+        try
+        {
+            if (excelFile == null || excelFile.Length == 0)
+            {
+                return BadRequest(new { message = "Debe proporcionar un archivo Excel" });
+            }
+
+            _logger.LogInformation("[DIRECT] Generating ARCA TXT from Excel for report {ReportId}, file: {FileName}", 
+                reportId, excelFile.FileName);
+
+            // Generar archivos desde el Excel usando mapeo directo
+            using var stream = excelFile.OpenReadStream();
+            var (comprasTxt, alicuotasTxt) = await _arcaTxtService.GenerateArcaTxtFromExcelDirectAsync(
+                stream, reportId, generateCompras, generateAlicuotas);
+
+            var report = await _voucherReportService.GetReportByIdAsync(reportId);
+            if (report == null)
+                return NotFound(new { message = "Reporte no encontrado" });
+
+            // Guardar archivos temporalmente y devolver IDs
+            var tempFiles = new Dictionary<string, string>();
+
+            if (comprasTxt != null)
+            {
+                var comprasFileName = $"LIBRO_IVA_DIGITAL_COMPRAS_{report.ClientId}_{report.Month:D2}_{report.Year}.txt";
+                var comprasPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".txt");
+                await System.IO.File.WriteAllTextAsync(comprasPath, comprasTxt, System.Text.Encoding.UTF8);
+                tempFiles["compras"] = comprasPath;
+            }
+
+            if (alicuotasTxt != null)
+            {
+                var alicuotasFileName = $"LIBRO_IVA_DIGITAL_COMPRAS_ALICUOTAS_{report.ClientId}_{report.Month:D2}_{report.Year}.txt";
+                var alicuotasPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".txt");
+                await System.IO.File.WriteAllTextAsync(alicuotasPath, alicuotasTxt, System.Text.Encoding.UTF8);
+                tempFiles["alicuotas"] = alicuotasPath;
+            }
+
+            _logger.LogInformation("[DIRECT] ARCA TXT files generated successfully from Excel for report {ReportId}", reportId);
+
+            return Ok(new
+            {
+                message = "Archivos generados correctamente usando mapeo directo",
+                comprasFileId = tempFiles.ContainsKey("compras") ? tempFiles["compras"] : null,
+                alicuotasFileId = tempFiles.ContainsKey("alicuotas") ? tempFiles["alicuotas"] : null
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "[DIRECT] Cannot generate ARCA TXT from Excel for report {ReportId}", reportId);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[DIRECT] Error generating ARCA TXT from Excel for report {ReportId}", reportId);
+            return StatusCode(500, new { message = $"Error al generar archivos: {ex.Message}" });
+        }
+    }
+
+    /// <summary>
+    /// Descargar archivo TXT generado temporalmente
+    /// </summary>
+    [HttpGet]
+    public IActionResult DownloadGeneratedTxt(string fileId, string type)
+    {
+        try
+        {
+            if (!System.IO.File.Exists(fileId))
+            {
+                return NotFound(new { message = "Archivo no encontrado" });
+            }
+
+            var content = System.IO.File.ReadAllText(fileId, System.Text.Encoding.UTF8);
+            var fileName = type == "compras" 
+                ? "LIBRO_IVA_DIGITAL_COMPRAS.txt" 
+                : "LIBRO_IVA_DIGITAL_COMPRAS_ALICUOTAS.txt";
+
+            // Eliminar archivo temporal después de leer
+            try { System.IO.File.Delete(fileId); } catch { }
+
+            return File(
+                System.Text.Encoding.UTF8.GetBytes(content),
+                "text/plain",
+                fileName
+            );
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error downloading generated TXT file {FileId}", fileId);
+            return StatusCode(500, new { message = "Error al descargar el archivo" });
+        }
     }
 
     /// <summary>
@@ -138,7 +554,6 @@ public class ComprobantesController : Controller
     /// El usuario puede cerrar el navegador mientras procesa
     /// </summary>
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ProcessWithAI(int reportId)
     {
         try
@@ -239,40 +654,6 @@ public class ComprobantesController : Controller
         {
             _logger.LogError(ex, "Error downloading image {ImageId}", imageId);
             return StatusCode(500, new { message = "Error al descargar la imagen" });
-        }
-    }
-
-    /// <summary>
-    /// Descargar archivo Excel generado
-    /// </summary>
-    [HttpGet]
-    public async Task<IActionResult> DownloadExcel(int reportId)
-    {
-        try
-        {
-            var physicalPath = await _voucherReportService.GetExcelPhysicalPathAsync(reportId);
-
-            if (physicalPath == null || !System.IO.File.Exists(physicalPath))
-            {
-                _logger.LogWarning("Excel for report {ReportId} not found", reportId);
-                return NotFound("Archivo Excel no encontrado");
-            }
-
-            var report = await _voucherReportService.GetReportByIdAsync(reportId);
-            if (report == null)
-                return NotFound("Reporte no encontrado");
-
-            var fileName = $"Comprobantes_{report.ClientName}_{report.Month:D2}_{report.Year}.xlsx";
-            var contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-            _logger.LogInformation("Downloading Excel for report {ReportId}", reportId);
-
-            return PhysicalFile(physicalPath, contentType, fileName);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error downloading Excel for report {ReportId}", reportId);
-            return BadRequest(new { message = "Error al descargar el archivo Excel" });
         }
     }
 

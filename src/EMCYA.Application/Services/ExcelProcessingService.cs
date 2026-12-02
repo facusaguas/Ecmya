@@ -158,8 +158,8 @@ public class ExcelProcessingService : IExcelProcessingService
         }
 
         // Validate that we found all required columns
-        if (indices.PeriodoCol > 0 && indices.F931Col > 0 && indices.SPCol > 0 && 
-            indices.SOIPACol > 0 && indices.UTHGRACol > 0 && indices.AutonomosCol > 0)
+        if (indices.PeriodoCol > 0 || indices.F931Col > 0 || indices.SPCol > 0 || 
+            indices.SOIPACol > 0 || indices.UTHGRACol > 0 || indices.AutonomosCol > 0)
         {
             _logger.LogInformation(
                 "Found all columns - Periodo: {P}, F931: {F}, SP: {S}, SOIPA: {SO}, UTHGRA: {U}, Autonomos: {A}",
@@ -201,6 +201,131 @@ public class ExcelProcessingService : IExcelProcessingService
         }
 
         return -1;
+    }
+
+    /// <summary>
+    /// Extracts tax report data from "Proyeccion" Excel file
+    /// Expected structure:
+    /// - Sheet name: "Resumen"
+    /// - Columns: Periodo | IVA | Ingresos Brutos | TEM
+    /// - Finds the row that matches the report month/year
+    /// </summary>
+    public async Task<TaxReportExcelDataDto?> ExtractTaxReportDataAsync(string filePath, int month, int year)
+    {
+        try
+        {
+            _logger.LogInformation("Starting Tax Excel extraction from {FilePath} for {Month}/{Year}", filePath, month, year);
+
+            if (!File.Exists(filePath))
+            {
+                _logger.LogWarning("Excel file not found: {FilePath}", filePath);
+                return null;
+            }
+
+            var fileInfo = new FileInfo(filePath);
+            
+            using var package = new ExcelPackage(fileInfo);
+            
+            // Find the "Resumen" sheet
+            var worksheet = package.Workbook.Worksheets.FirstOrDefault(ws => 
+                ws.Name.Equals("RESUMEN", StringComparison.OrdinalIgnoreCase));
+
+            if (worksheet == null)
+            {
+                _logger.LogWarning("Sheet 'RESUMEN' not found in Excel file: {FilePath}", filePath);
+                return null;
+            }
+
+            _logger.LogInformation("Found 'RESUMEN' sheet with {Rows} rows and {Cols} columns", 
+                worksheet.Dimension?.Rows ?? 0, worksheet.Dimension?.Columns ?? 0);
+
+            // Find the header row and column indices
+            var headerRowIndex = FindHeaderRow(worksheet);
+            if (headerRowIndex == -1)
+            {
+                _logger.LogWarning("Could not find header row in Excel file");
+                return null;
+            }
+
+            var columnIndices = GetTaxColumnIndices(worksheet, headerRowIndex);
+            if (columnIndices == null)
+            {
+                _logger.LogWarning("Could not find required tax columns in Excel file");
+                return null;
+            }
+
+            // Format the target period string (e.g., "012026" for January 2026)
+            var targetPeriod = $"{month:D2}{year}";
+            _logger.LogInformation("Looking for period: {Period}", targetPeriod);
+
+            // Search for the row that matches the period
+            var dataRow = FindDataRow(worksheet, headerRowIndex, columnIndices.PeriodoCol, targetPeriod);
+            if (dataRow == -1)
+            {
+                _logger.LogWarning("Could not find data row for period {Period}", targetPeriod);
+                return null;
+            }
+
+            // Extract the values
+            var result = new TaxReportExcelDataDto
+            {
+                IvaValue = GetDecimalValue(worksheet, dataRow, columnIndices.IvaCol),
+                IibbValue = GetDecimalValue(worksheet, dataRow, columnIndices.IibbCol),
+                TemValue = GetDecimalValue(worksheet, dataRow, columnIndices.TemCol)
+            };
+
+            _logger.LogInformation(
+                "Successfully extracted tax data - IVA: {Iva}, IIBB: {Iibb}, TEM: {Tem}",
+                result.IvaValue, result.IibbValue, result.TemValue);
+
+            return await Task.FromResult(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error extracting tax data from Excel file: {FilePath}", filePath);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Gets the column indices for required tax columns
+    /// </summary>
+    private TaxColumnIndices? GetTaxColumnIndices(ExcelWorksheet worksheet, int headerRow)
+    {
+        var indices = new TaxColumnIndices();
+
+        for (int col = 1; col <= worksheet.Dimension.Columns; col++)
+        {
+            var headerValue = worksheet.Cells[headerRow, col].Text?.Trim();
+            if (string.IsNullOrEmpty(headerValue)) continue;
+
+            if (headerValue.Equals("Periodo", StringComparison.OrdinalIgnoreCase) || 
+                headerValue.Equals("Período", StringComparison.OrdinalIgnoreCase))
+                indices.PeriodoCol = col;
+            else if (headerValue.Equals("IVA", StringComparison.OrdinalIgnoreCase))
+                indices.IvaCol = col;
+            else if (headerValue.Contains("Ingresos Brutos", StringComparison.OrdinalIgnoreCase) ||
+                     headerValue.Equals("IIBB", StringComparison.OrdinalIgnoreCase))
+                indices.IibbCol = col;
+            else if (headerValue.Equals("TEM", StringComparison.OrdinalIgnoreCase))
+                indices.TemCol = col;
+        }
+
+        // Validate that we found all required columns
+        if (indices.PeriodoCol > 0 && indices.IvaCol > 0 && 
+            indices.IibbCol > 0 && indices.TemCol > 0)
+        {
+            _logger.LogInformation(
+                "Found all tax columns - Periodo: {P}, IVA: {I}, IIBB: {II}, TEM: {T}",
+                indices.PeriodoCol, indices.IvaCol, indices.IibbCol, indices.TemCol);
+            return indices;
+        }
+
+        _logger.LogWarning(
+            "Missing tax columns - Periodo: {P}, IVA: {I}, IIBB: {II}, TEM: {T}",
+            indices.PeriodoCol, indices.IvaCol, indices.IibbCol, indices.TemCol);
+
+        return null;
     }
 
     /// <summary>
@@ -848,4 +973,28 @@ public class ExcelProcessingService : IExcelProcessingService
 
         return monthMap.TryGetValue(monthName, out var month) ? month : null;
     }
+}
+
+/// <summary>
+/// Helper class to store column indices for monthly reports
+/// </summary>
+internal class ColumnIndices
+{
+    public int PeriodoCol { get; set; }
+    public int F931Col { get; set; }
+    public int SPCol { get; set; }
+    public int SOIPACol { get; set; }
+    public int UTHGRACol { get; set; }
+    public int AutonomosCol { get; set; }
+}
+
+/// <summary>
+/// Helper class to store column indices for tax reports
+/// </summary>
+internal class TaxColumnIndices
+{
+    public int PeriodoCol { get; set; }
+    public int IvaCol { get; set; }
+    public int IibbCol { get; set; }
+    public int TemCol { get; set; }
 }

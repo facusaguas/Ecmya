@@ -20,6 +20,11 @@ public class Report
     public decimal? UTHGRAValue { get; set; }
     public decimal? AutonomosValue { get; set; }
     
+    // Tax report specific fields - Excel extracted values
+    public decimal? IvaValue { get; set; }
+    public decimal? IibbValue { get; set; }
+    public decimal? TemValue { get; set; }
+    
     // Relationship with files
     public ICollection<ReportFile> Files { get; set; } = new List<ReportFile>();
 }

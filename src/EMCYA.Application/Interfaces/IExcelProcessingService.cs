@@ -18,6 +18,16 @@ public interface IExcelProcessingService
     Task<MonthlyReportExcelDataDto?> ExtractMonthlyReportDataAsync(string filePath, int month, int year);
 
     /// <summary>
+    /// Extracts tax report data from a "Proyeccion" Excel file
+    /// Reads the "Resumen" sheet and extracts values for IVA, Ingresos Brutos (IIBB), and TEM
+    /// </summary>
+    /// <param name="filePath">Physical path to the Excel file</param>
+    /// <param name="month">Month of the report (1-12)</param>
+    /// <param name="year">Year of the report</param>
+    /// <returns>Extracted data or null if extraction fails</returns>
+    Task<TaxReportExcelDataDto?> ExtractTaxReportDataAsync(string filePath, int month, int year);
+
+    /// <summary>
     /// Extracts TOTAL value from SOIPA Excel file
     /// Searches for cells containing "TOTAL" and extracts the adjacent numeric value
     /// </summary>

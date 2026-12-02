@@ -31,4 +31,8 @@ public class VoucherImage
     public DateTime? AiExtractedDate { get; set; }
     public string? AiExtractedVendor { get; set; }
     public string? AiProcessingError { get; set; }
+    
+    // JSON completo de la respuesta de Gemini
+    [Column("process_data")]
+    public string? ProcessData { get; set; } // JSONB almacenado como string
 }

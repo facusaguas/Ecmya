@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -5,6 +6,7 @@ using EMCYA.Application.DTOs;
 using EMCYA.Application.Interfaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SkiaSharp;
 
 namespace EMCYA.Application.Services;
 
@@ -136,128 +138,283 @@ Analiza la imagen y devuelve el JSON:";
         Action<int, int>? onProgress = null,
         CancellationToken cancellationToken = default)
     {
-        var results = new List<VoucherProcessingResultDto>();
+        var results = new ConcurrentBag<VoucherProcessingResultDto>();
         var processed = 0;
         var total = imagePaths.Count;
+        var processedLock = new object();
 
-        _logger.LogInformation("Starting batch processing of {Count} images", total);
+        // Configurar límite de concurrencia
+        var maxConcurrent = _config.MaxConcurrentRequests;
+        using var semaphore = new SemaphoreSlim(maxConcurrent, maxConcurrent);
 
-        foreach (var (imageId, filePath, fileName) in imagePaths)
+        _logger.LogInformation(
+            "Starting parallel batch processing of {Count} images with {MaxConcurrent} concurrent requests", 
+            total, maxConcurrent);
+
+        // Crear tasks paralelos
+        var tasks = imagePaths.Select(async imageInfo =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
+            await semaphore.WaitAsync(cancellationToken);
+            
             try
             {
-                _logger.LogDebug("Processing image {ImageId}: {FileName}", imageId, fileName);
+                _logger.LogDebug("Processing image {ImageId}: {FileName}", 
+                    imageInfo.ImageId, imageInfo.FileName);
 
-                var extractedData = await ProcessImageAsync(filePath, cancellationToken);
+                var extractedData = await ProcessImageAsync(imageInfo.FilePath, cancellationToken);
 
                 results.Add(new VoucherProcessingResultDto
                 {
-                    ImageId = imageId,
-                    FileName = fileName,
+                    ImageId = imageInfo.ImageId,
+                    FileName = imageInfo.FileName,
                     ExtractedData = extractedData,
                     Success = extractedData.ProcesadoCorrectamente,
                     Error = extractedData.MensajeError
                 });
 
-                _logger.LogInformation("Processed image {ImageId}: Success={Success}, Total={Total}",
-                    imageId, extractedData.ProcesadoCorrectamente, extractedData.ImporteTotalComprobante);
+                // Actualizar progreso de forma thread-safe
+                lock (processedLock)
+                {
+                    processed++;
+                    onProgress?.Invoke(processed, total);
+                    
+                    _logger.LogInformation(
+                        "Processed image {ImageId}: Success={Success}, Total={Total} ({Processed}/{TotalCount})",
+                        imageInfo.ImageId, 
+                        extractedData.ProcesadoCorrectamente, 
+                        extractedData.ImporteTotalComprobante,
+                        processed,
+                        total);
+                }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error processing image {ImageId}: {FileName}", imageId, fileName);
+                _logger.LogError(ex, "Error processing image {ImageId}: {FileName}", 
+                    imageInfo.ImageId, imageInfo.FileName);
 
                 results.Add(new VoucherProcessingResultDto
                 {
-                    ImageId = imageId,
-                    FileName = fileName,
+                    ImageId = imageInfo.ImageId,
+                    FileName = imageInfo.FileName,
                     ExtractedData = null,
                     Success = false,
                     Error = ex.Message
                 });
+
+                // Actualizar progreso incluso en error
+                lock (processedLock)
+                {
+                    processed++;
+                    onProgress?.Invoke(processed, total);
+                }
             }
-
-            processed++;
-            onProgress?.Invoke(processed, total);
-
-            // Pequeña pausa entre requests para no saturar la API
-            if (processed < total)
+            finally
             {
-                await Task.Delay(500, cancellationToken);
+                semaphore.Release();
             }
-        }
+        });
 
-        _logger.LogInformation("Batch processing completed. Total: {Total}, Success: {Success}, Failed: {Failed}",
-            total, results.Count(r => r.Success), results.Count(r => !r.Success));
+        // Esperar a que todos terminen
+        await Task.WhenAll(tasks);
 
-        return results;
+        // Ordenar por ImageId para mantener consistencia
+        var orderedResults = results.OrderBy(r => r.ImageId).ToList();
+
+        _logger.LogInformation(
+            "Parallel batch processing completed. Total: {Total}, Success: {Success}, Failed: {Failed}",
+            total, orderedResults.Count(r => r.Success), orderedResults.Count(r => !r.Success));
+
+        return orderedResults;
     }
 
     private async Task<GeminiVoucherResponseDto> ProcessImageInternalAsync(string imagePath, CancellationToken cancellationToken)
     {
-        // Leer y convertir imagen a base64
-        var imageBytes = await File.ReadAllBytesAsync(imagePath, cancellationToken);
-        var base64Image = Convert.ToBase64String(imageBytes);
-        var mimeType = GetMimeType(Path.GetExtension(imagePath));
-
-        _logger.LogDebug("Image loaded: {Path}, Size: {Size} bytes, MimeType: {MimeType}",
-            imagePath, imageBytes.Length, mimeType);
-
-        // Construir request para Gemini
-        var requestBody = new
+        string? optimizedPath = null;
+        
+        try
         {
-            contents = new[]
+            // Optimizar imagen si está habilitado
+            if (_config.ImageOptimization.Enabled)
             {
-                new
+                optimizedPath = await OptimizeImageForGeminiAsync(imagePath, cancellationToken);
+                imagePath = optimizedPath; // Usar la versión optimizada
+            }
+
+            // Leer y convertir imagen a base64
+            var imageBytes = await File.ReadAllBytesAsync(imagePath, cancellationToken);
+            var base64Image = Convert.ToBase64String(imageBytes);
+            var mimeType = GetMimeType(Path.GetExtension(imagePath));
+
+            _logger.LogDebug("Image loaded: {Path}, Size: {Size} bytes, MimeType: {MimeType}",
+                imagePath, imageBytes.Length, mimeType);
+
+            // Construir request para Gemini
+            var requestBody = new
+            {
+                contents = new[]
                 {
-                    parts = new object[]
+                    new
                     {
-                        new
+                        parts = new object[]
                         {
-                            inline_data = new
+                            new
                             {
-                                mime_type = mimeType,
-                                data = base64Image
+                                inline_data = new
+                                {
+                                    mime_type = mimeType,
+                                    data = base64Image
+                                }
+                            },
+                            new
+                            {
+                                text = ExtractionPrompt
                             }
-                        },
-                        new
-                        {
-                            text = ExtractionPrompt
                         }
                     }
+                },
+                generationConfig = new
+                {
+                    temperature = 0.1,
+                    topK = 32,
+                    topP = 1,
+                    maxOutputTokens = 4096
                 }
-            },
-            generationConfig = new
+            };
+
+            var json = JsonSerializer.Serialize(requestBody);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            // Llamar a Gemini API
+            var url = $"{GeminiApiBaseUrl}/{_config.Model}:generateContent?key={_config.ApiKey}";
+
+            _logger.LogDebug("Calling Gemini API: {Model}", _config.Model);
+
+            var response = await _httpClient.PostAsync(url, content, cancellationToken);
+            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
             {
-                temperature = 0.1,
-                topK = 32,
-                topP = 1,
-                maxOutputTokens = 4096
+                _logger.LogError("Gemini API error: {StatusCode} - {Response}",
+                    response.StatusCode, responseContent);
+
+                throw new HttpRequestException($"Gemini API error: {response.StatusCode} - {responseContent}");
             }
-        };
 
-        var json = JsonSerializer.Serialize(requestBody);
-        var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-        // Llamar a Gemini API
-        var url = $"{GeminiApiBaseUrl}/{_config.Model}:generateContent?key={_config.ApiKey}";
-
-        _logger.LogDebug("Calling Gemini API: {Model}", _config.Model);
-
-        var response = await _httpClient.PostAsync(url, content, cancellationToken);
-        var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            _logger.LogError("Gemini API error: {StatusCode} - {Response}",
-                response.StatusCode, responseContent);
-
-            throw new HttpRequestException($"Gemini API error: {response.StatusCode} - {responseContent}");
+            // Parsear respuesta de Gemini
+            return ParseGeminiResponse(responseContent);
         }
+        finally
+        {
+            // Limpiar imagen optimizada temporal
+            if (optimizedPath != null && File.Exists(optimizedPath))
+            {
+                try
+                {
+                    File.Delete(optimizedPath);
+                    _logger.LogDebug("Cleaned up optimized image: {Path}", optimizedPath);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to delete optimized image: {Path}", optimizedPath);
+                }
+            }
+        }
+    }
 
-        // Parsear respuesta de Gemini
-        return ParseGeminiResponse(responseContent);
+    /// <summary>
+    /// Optimiza una imagen para enviar a Gemini (reduce tamaño y convierte a JPEG usando SkiaSharp)
+    /// </summary>
+    private async Task<string> OptimizeImageForGeminiAsync(string originalPath, CancellationToken cancellationToken)
+    {
+        return await Task.Run(() =>
+        {
+            var config = _config.ImageOptimization;
+            var originalFileInfo = new FileInfo(originalPath);
+            var originalSizeKb = originalFileInfo.Length / 1024;
+
+            // Crear path para imagen optimizada
+            var optimizedPath = Path.Combine(
+                Path.GetDirectoryName(originalPath)!,
+                $"optimized_{Guid.NewGuid():N}_{Path.GetFileNameWithoutExtension(originalPath)}.jpg"
+            );
+
+            try
+            {
+                using var inputStream = File.OpenRead(originalPath);
+                using var original = SKBitmap.Decode(inputStream);
+
+                if (original == null)
+                {
+                    _logger.LogWarning("Could not decode image: {Path}", originalPath);
+                    return originalPath;
+                }
+
+                var originalWidth = original.Width;
+                var originalHeight = original.Height;
+                
+                // Calcular nuevo tamaño manteniendo aspect ratio
+                var needsResize = originalWidth > config.MaxWidth || originalHeight > config.MaxHeight;
+                int newWidth, newHeight;
+
+                if (needsResize)
+                {
+                    var ratioX = (double)config.MaxWidth / originalWidth;
+                    var ratioY = (double)config.MaxHeight / originalHeight;
+                    var ratio = Math.Min(ratioX, ratioY);
+
+                    newWidth = (int)(originalWidth * ratio);
+                    newHeight = (int)(originalHeight * ratio);
+                }
+                else
+                {
+                    newWidth = originalWidth;
+                    newHeight = originalHeight;
+                }
+
+                // Crear imagen redimensionada
+                using var resized = needsResize 
+                    ? original.Resize(new SKImageInfo(newWidth, newHeight), SKFilterQuality.High)
+                    : original.Copy();
+
+                if (resized == null)
+                {
+                    _logger.LogWarning("Failed to resize image: {Path}", originalPath);
+                    return originalPath;
+                }
+
+                // Guardar como JPEG con compresión
+                using var image = SKImage.FromBitmap(resized);
+                using var data = image.Encode(SKEncodedImageFormat.Jpeg, config.JpegQuality);
+                using var outputStream = File.OpenWrite(optimizedPath);
+                data.SaveTo(outputStream);
+
+                var optimizedFileInfo = new FileInfo(optimizedPath);
+                var optimizedSizeKb = optimizedFileInfo.Length / 1024;
+                var reductionPercent = originalSizeKb > 0 
+                    ? ((originalSizeKb - optimizedSizeKb) * 100.0 / originalSizeKb) 
+                    : 0;
+
+                _logger.LogInformation(
+                    "Optimized image: {FileName} | {OriginalSize}KB ({OriginalDim}) -> {OptimizedSize}KB ({NewDim}) | {Reduction:F1}% reduction",
+                    Path.GetFileName(originalPath),
+                    originalSizeKb,
+                    $"{originalWidth}x{originalHeight}",
+                    optimizedSizeKb,
+                    $"{newWidth}x{newHeight}",
+                    reductionPercent);
+
+                return optimizedPath;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, 
+                    "Failed to optimize image {Path}, will use original", 
+                    originalPath);
+                
+                // Si falla la optimización, devolver path original
+                return originalPath;
+            }
+        }, cancellationToken);
     }
 
     private GeminiVoucherResponseDto ParseGeminiResponse(string responseJson)

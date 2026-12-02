@@ -4,6 +4,7 @@ using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Canvas.Parser;
 using iText.Kernel.Pdf.Canvas.Parser.Listener;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace EMCYA.Application.Services;
@@ -208,7 +209,66 @@ public class PdfProcessingService : IPdfProcessingService
                 return null;
             }
 
-            // TODO: Implement SOIPA-specific extraction logic
+            // Extract "Total Aportes y Retenciones" from SOIPA PDF
+            // Looking for pattern: "Total Aportes y Retenciones" followed by the amount
+            var lines = text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            
+            for (int i = 0; i < lines.Length; i++)
+            {
+                var line = lines[i].Trim();
+                
+                // Look for the line containing "Total Aportes y Retenciones"
+                if (line.Contains("Total Aportes y Retenciones", StringComparison.OrdinalIgnoreCase) ||
+                    line.Contains("Total Aportes", StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogInformation("Found 'Total Aportes y Retenciones' line: {Line}", line);
+                    
+                    // Try to extract value from the same line first
+                    var match = Regex.Match(line, @"[\d\.,]+\,\d{2}$");
+                    if (match.Success)
+                    {
+                        var valueStr = match.Value.Replace(".", "").Replace(",", ".");
+                        if (decimal.TryParse(valueStr, NumberStyles.Any, CultureInfo.InvariantCulture, out var total))
+                        {
+                            _logger.LogInformation("Successfully extracted SOIPA total from same line: {Total}", total);
+                            return total;
+                        }
+                    }
+                    
+                    // If not in same line, check next line
+                    if (i + 1 < lines.Length)
+                    {
+                        var nextLine = lines[i + 1].Trim();
+                        match = Regex.Match(nextLine, @"[\d\.,]+\,\d{2}");
+                        if (match.Success)
+                        {
+                            var valueStr = match.Value.Replace(".", "").Replace(",", ".");
+                            if (decimal.TryParse(valueStr, NumberStyles.Any, CultureInfo.InvariantCulture, out var total))
+                            {
+                                _logger.LogInformation("Successfully extracted SOIPA total from next line: {Total}", total);
+                                return total;
+                            }
+                        }
+                    }
+                    
+                    // Try extracting any number from the same line (last number)
+                    var numbers = Regex.Matches(line, @"[\d\.,]+\,\d{2}");
+                    if (numbers.Count > 0)
+                    {
+                        var lastNumber = numbers[numbers.Count - 1].Value;
+                        var valueStr = lastNumber.Replace(".", "").Replace(",", ".");
+                        if (decimal.TryParse(valueStr, NumberStyles.Any, CultureInfo.InvariantCulture, out var total))
+                        {
+                            _logger.LogInformation("Successfully extracted SOIPA total (last number in line): {Total}", total);
+                            return total;
+                        }
+                    }
+                }
+            }
+            
+            _logger.LogWarning("Could not find 'Total Aportes y Retenciones' in SOIPA PDF text");
+            
+            // Fallback to generic extraction
             return await ExtractTotalFromGenericPdfAsync(text, "SOIPA");
         }
         catch (Exception ex)

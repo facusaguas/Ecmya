@@ -69,6 +69,19 @@ public class ReportConfiguration : IEntityTypeConfiguration<Report>
             .HasColumnName("autonomos_value")
             .HasColumnType("numeric(15,2)");
         
+        // Tax report Excel extracted values
+        builder.Property(r => r.IvaValue)
+            .HasColumnName("iva_value")
+            .HasColumnType("numeric(18,2)");
+        
+        builder.Property(r => r.IibbValue)
+            .HasColumnName("iibb_value")
+            .HasColumnType("numeric(18,2)");
+        
+        builder.Property(r => r.TemValue)
+            .HasColumnName("tem_value")
+            .HasColumnType("numeric(18,2)");
+        
         builder.HasOne(r => r.Client)
             .WithMany()
             .HasForeignKey(r => r.ClientId)

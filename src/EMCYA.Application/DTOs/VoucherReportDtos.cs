@@ -90,6 +90,9 @@ public class VoucherImageDto
     public DateTime? AiExtractedDate { get; set; }
     public string? AiExtractedVendor { get; set; }
     public string? AiProcessingError { get; set; }
+    
+    // JSON completo de Gemini
+    public string? ProcessData { get; set; }
 }
 
 /// <summary>
@@ -111,4 +114,9 @@ public class AiExtractedDataDto
     public string? ExtractedVendor { get; set; }
     
     public string? Error { get; set; }
+    
+    /// <summary>
+    /// JSON completo de la respuesta de Gemini
+    /// </summary>
+    public string? ProcessDataJson { get; set; }
 }

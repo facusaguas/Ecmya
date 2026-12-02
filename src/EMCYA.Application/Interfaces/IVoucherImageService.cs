@@ -1,3 +1,4 @@
+using EMCYA.Application.DTOs;
 using Microsoft.AspNetCore.Http;
 
 namespace EMCYA.Application.Interfaces;
@@ -43,4 +44,11 @@ public interface IVoucherImageService
     /// <param name="imageId">ID de la imagen</param>
     /// <returns>Ruta física o null si no existe</returns>
     Task<string?> GetImagePhysicalPathAsync(int imageId);
+
+    /// <summary>
+    /// Obtiene una imagen por su ID
+    /// </summary>
+    /// <param name="imageId">ID de la imagen</param>
+    /// <returns>DTO de la imagen o null si no existe</returns>
+    Task<VoucherImageDto?> GetImageByIdAsync(int imageId);
 }

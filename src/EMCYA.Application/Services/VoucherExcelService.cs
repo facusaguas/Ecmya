@@ -14,6 +14,7 @@ namespace EMCYA.Application.Services;
 public class VoucherExcelService : IVoucherExcelService
 {
     private readonly ILogger<VoucherExcelService> _logger;
+    private readonly IVoucherReportService _voucherReportService;
 
     // Colores del tema
     private static readonly Color HeaderBackgroundColor = Color.FromArgb(70, 130, 180); // Steel Blue
@@ -22,9 +23,12 @@ public class VoucherExcelService : IVoucherExcelService
     private static readonly Color TotalRowColor = Color.FromArgb(144, 238, 144); // Light Green
     private static readonly Color ErrorRowColor = Color.FromArgb(255, 200, 200); // Light Red
 
-    public VoucherExcelService(ILogger<VoucherExcelService> logger)
+    public VoucherExcelService(
+        ILogger<VoucherExcelService> logger,
+        IVoucherReportService voucherReportService)
     {
         _logger = logger;
+        _voucherReportService = voucherReportService;
         // EPPlus requiere licencia. Configurar como NonCommercial para uso no comercial
         ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
     }
@@ -527,5 +531,89 @@ public class VoucherExcelService : IVoucherExcelService
             12 => "Diciembre",
             _ => month.ToString()
         };
+    }
+
+    /// <summary>
+    /// Genera un archivo Excel desde los datos procesados guardados en la base de datos
+    /// </summary>
+    public async Task<byte[]> GenerateExcelFromReportAsync(int reportId)
+    {
+        _logger.LogInformation("Generating Excel from database for report {ReportId}", reportId);
+
+        // Obtener el reporte completo con sus imágenes
+        var report = await _voucherReportService.GetReportByIdAsync(reportId);
+        if (report == null)
+        {
+            _logger.LogError("Report {ReportId} not found", reportId);
+            throw new InvalidOperationException($"Reporte {reportId} no encontrado");
+        }
+
+        if (report.Images == null || !report.Images.Any())
+        {
+            _logger.LogWarning("Report {ReportId} has no images", reportId);
+            throw new InvalidOperationException($"El reporte {reportId} no tiene imágenes");
+        }
+
+        // Filtrar solo las imágenes procesadas correctamente (con ProcessData)
+        var processedImages = report.Images
+            .Where(img => !string.IsNullOrWhiteSpace(img.ProcessData))
+            .ToList();
+
+        if (!processedImages.Any())
+        {
+            _logger.LogWarning("Report {ReportId} has no successfully processed images", reportId);
+            throw new InvalidOperationException($"El reporte {reportId} no tiene imágenes procesadas correctamente");
+        }
+
+        _logger.LogInformation("Found {Count} processed images for report {ReportId}", 
+            processedImages.Count, reportId);
+
+        // Convertir los datos de JSON a VoucherProcessingResultDto
+        var results = new List<VoucherProcessingResultDto>();
+
+        foreach (var image in processedImages)
+        {
+            try
+            {
+                // Deserializar el JSON guardado
+                var extractedData = System.Text.Json.JsonSerializer.Deserialize<GeminiVoucherResponseDto>(
+                    image.ProcessData,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+                    });
+
+                if (extractedData != null)
+                {
+                    results.Add(new VoucherProcessingResultDto
+                    {
+                        ImageId = image.Id,
+                        FileName = image.FileName,
+                        Success = true,
+                        ExtractedData = extractedData
+                    });
+                }
+                else
+                {
+                    _logger.LogWarning("Failed to deserialize ProcessData for image {ImageId}", image.Id);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deserializing ProcessData for image {ImageId}", image.Id);
+            }
+        }
+
+        if (!results.Any())
+        {
+            throw new InvalidOperationException($"No se pudieron cargar los datos procesados del reporte {reportId}");
+        }
+
+        _logger.LogInformation("Successfully loaded {Count} vouchers from database for Excel generation", 
+            results.Count);
+
+        // Usar el método existente para generar el Excel
+        return GenerateExcel(results, report.ClientName, report.Month, report.Year);
     }
 }

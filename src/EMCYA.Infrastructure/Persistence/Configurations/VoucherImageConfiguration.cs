@@ -59,6 +59,11 @@ public class VoucherImageConfiguration : IEntityTypeConfiguration<VoucherImage>
             .HasColumnName("ai_processing_error")
             .HasColumnType("text");
         
+        // JSON completo de la respuesta de Gemini
+        builder.Property(vi => vi.ProcessData)
+            .HasColumnName("process_data")
+            .HasColumnType("jsonb");
+        
         // Relaciones
         builder.HasOne(vi => vi.VoucherReport)
             .WithMany(vr => vr.Images)
