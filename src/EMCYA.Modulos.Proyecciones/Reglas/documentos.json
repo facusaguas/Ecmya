@@ -1,0 +1,290 @@
+[
+  {
+    "tipo": "BANCO_GALICIA",
+    "prefijos": [
+      "galicia"
+    ],
+    "grupos": [
+      [
+        "bancogalicia.com",
+        "banco de galicia"
+      ],
+      [
+        "resumen de cuenta"
+      ]
+    ],
+    "descripcion": "Extracto Banco Galicia (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "BANCO_SANTANDER",
+    "prefijos": [
+      "santander"
+    ],
+    "grupos": [
+      [
+        "banco santander argentina"
+      ],
+      [
+        "movimientos en pesos",
+        "resumen de cuenta"
+      ]
+    ],
+    "descripcion": "Extracto Banco Santander (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "BANCO_MACRO",
+    "prefijos": [
+      "macro"
+    ],
+    "grupos": [
+      [
+        "banco macro s.a. - casa central",
+        "macro s.a. - casa central"
+      ]
+    ],
+    "descripcion": "Extracto Banco Macro (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "BANCO_NACION",
+    "prefijos": [
+      "nacion"
+    ],
+    "grupos": [
+      [
+        "la nacion argentina garantiza",
+        "banco de la nacion argentina"
+      ],
+      [
+        "resumen de cuenta"
+      ]
+    ],
+    "descripcion": "Extracto Banco Nación (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "BANCO_BBVA",
+    "prefijos": [
+      "bbva"
+    ],
+    "grupos": [
+      [
+        "bbva",
+        "cbu 017"
+      ],
+      [
+        "movimientos en cuentas",
+        "impuesto a los debitos y creditos",
+        "fecha origen concepto"
+      ]
+    ],
+    "descripcion": "Extracto BBVA (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "BANCO_CREDICOOP",
+    "prefijos": [
+      "credicoop"
+    ],
+    "grupos": [
+      [
+        "credicoop"
+      ]
+    ],
+    "descripcion": "Extracto Banco Credicoop (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "BANCO_SUPERVIELLE",
+    "prefijos": [
+      "supervielle"
+    ],
+    "grupos": [
+      [
+        "supervielle",
+        "33-50000517-9"
+      ],
+      [
+        "resumen de cuenta"
+      ]
+    ],
+    "descripcion": "Extracto Banco Supervielle (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "BANCO_HIPOTECARIO",
+    "prefijos": [
+      "hipotecario"
+    ],
+    "grupos": [
+      [
+        "banco hipotecario"
+      ],
+      [
+        "detalle de movimientos",
+        "clave bancaria uniforme"
+      ]
+    ],
+    "descripcion": "Extracto Banco Hipotecario (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "RETENCIONES",
+    "prefijos": [
+      "ret",
+      "retenciones",
+      "misret"
+    ],
+    "grupos": [
+      [
+        "mis retenciones",
+        "cuit agente"
+      ]
+    ],
+    "descripcion": "Mis Retenciones (PDF impreso, CSV o Excel)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "F931",
+    "prefijos": [
+      "f931",
+      "f.931",
+      "931"
+    ],
+    "grupos": [
+      [
+        "931"
+      ],
+      [
+        "s.u.s.s",
+        "suss"
+      ]
+    ],
+    "descripcion": "F.931 – Declaración en línea SUSS (HTML guardado o PDF)",
+    "obligatorio": true
+  },
+  {
+    "tipo": "LIBRO_IVA",
+    "prefijos": [
+      "libro_iva",
+      "libroiva"
+    ],
+    "grupos": [
+      [
+        "comprobantes_compras",
+        "libro_iva.xml"
+      ]
+    ],
+    "descripcion": "Libro IVA Digital del Portal IVA (ZIP tal cual se descarga)",
+    "obligatorio": true
+  },
+  {
+    "tipo": "IIBB_CAT",
+    "prefijos": [
+      "f5563",
+      "5563",
+      "iibb_cat",
+      "catamarca"
+    ],
+    "grupos": [
+      [
+        "ingresos brutos"
+      ],
+      [
+        "ley 5024"
+      ],
+      [
+        "a.g.r."
+      ]
+    ],
+    "descripcion": "DDJJ de Ingresos Brutos Catamarca – contribuyente local F.5563 de la A.G.R. (PDF), reemplaza al CM03",
+    "obligatorio": false
+  },
+  {
+    "tipo": "IIBB",
+    "prefijos": [
+      "iibb",
+      "cm03",
+      "ddjj_mensual"
+    ],
+    "grupos": [
+      [
+        "ingresos brutos"
+      ]
+    ],
+    "descripcion": "DDJJ de Ingresos Brutos – Convenio Multilateral CM03 (PDF)",
+    "obligatorio": true
+  },
+  {
+    "tipo": "IIBB_TUC",
+    "prefijos": [
+      "f611"
+    ],
+    "grupos": [
+      [
+        "f.611 web"
+      ]
+    ],
+    "descripcion": "DDJJ de Ingresos Brutos Tucumán – contribuyente local F.611 (PDF), reemplaza al CM03",
+    "obligatorio": false
+  },
+  {
+    "tipo": "SALUD_PUBLICA",
+    "prefijos": [
+      "sp_",
+      "f621",
+      "salud"
+    ],
+    "grupos": [
+      [
+        "cultivo",
+        "salud publica"
+      ]
+    ],
+    "descripcion": "DDJJ de Salud Pública Tucumán F.621 (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "TEM",
+    "prefijos": [
+      "tem",
+      "thys",
+      "municipal"
+    ],
+    "grupos": [
+      [
+        "t.e.m.",
+        "tributo economico municipal",
+        "thys",
+        "higiene y seguridad"
+      ],
+      [
+        "municipal",
+        "municipalidad"
+      ]
+    ],
+    "descripcion": "Tributo municipal TEM / THYS – DDJJ mensual de la municipalidad (PDF)",
+    "obligatorio": false
+  },
+  {
+    "tipo": "IVA_DDJJ",
+    "prefijos": [
+      "f2051",
+      "2051",
+      "iva_ddjj"
+    ],
+    "grupos": [
+      [
+        "2051",
+        "iva simple"
+      ],
+      [
+        "libre disponibilidad"
+      ]
+    ],
+    "descripcion": "DDJJ de IVA F.2051 / IVA Simple (PDF) – para saldos al cierre",
+    "obligatorio": false
+  }
+]

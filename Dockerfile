@@ -6,6 +6,7 @@ WORKDIR /src
 COPY ["src/EMCYA.Domain/EMCYA.Domain.csproj", "src/EMCYA.Domain/"]
 COPY ["src/EMCYA.Application/EMCYA.Application.csproj", "src/EMCYA.Application/"]
 COPY ["src/EMCYA.Infrastructure/EMCYA.Infrastructure.csproj", "src/EMCYA.Infrastructure/"]
+COPY ["src/EMCYA.Modulos.Proyecciones/EMCYA.Modulos.Proyecciones.csproj", "src/EMCYA.Modulos.Proyecciones/"]
 COPY ["src/EMCYA.Web/EMCYA.Web.csproj", "src/EMCYA.Web/"]
 
 # Restaurar dependencias del proyecto web ejecutable

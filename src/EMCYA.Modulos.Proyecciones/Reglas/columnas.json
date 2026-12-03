@@ -1,0 +1,252 @@
+[
+  {
+    "codigo": "VTA_GRAVADAS",
+    "destino": "B",
+    "titulo": "Ventas Gravadas",
+    "cuenta": "VTA_NETO_0 + VTA_NETO_25 + VTA_NETO_5 + VTA_NETO_105 + VTA_NETO_21 + VTA_NETO_27",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Suma de netos gravados de ventas del Libro IVA, incluidas las gravadas al 0% (las NC vienen en negativo). mar-2026: 100.086.320,00 = original",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "VTA_EXENTAS",
+    "destino": "C",
+    "titulo": "Ventas Exentas / No Gravadas",
+    "cuenta": "VTA_EXENTO + VTA_NO_GRAV",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Columna nueva. Ventas exentas + no gravadas del Libro IVA. No entra en Resultado hasta definir el criterio",
+    "estado": "PROVISORIO"
+  },
+  {
+    "codigo": "CPA_21",
+    "destino": "D",
+    "titulo": "Compras IVA 21%",
+    "cuenta": "CPA_NETO_21",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "jun-2026: 256.922.693,07 = planilla original",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CPA_105",
+    "destino": "E",
+    "titulo": "Compras IVA 10,5%",
+    "cuenta": "CPA_NETO_105",
+    "ajuste": "-V",
+    "soloCierre": false,
+    "nota": "Se le restan las altas de bienes de uso del mes (columna V). jun-2026: 293.003.656,70 = original",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CPA_27",
+    "destino": "F",
+    "titulo": "Compras IVA 27%",
+    "cuenta": "CPA_NETO_27",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CPA_0",
+    "destino": "G",
+    "titulo": "Alícuota 0% (compras)",
+    "cuenta": "CPA_NETO_0",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Compras con neto gravado al 0% del Libro IVA. Don Osvaldo no tiene: probado con datos ficticios",
+    "estado": "PROVISORIO"
+  },
+  {
+    "codigo": "CPA_FAC_C",
+    "destino": "H",
+    "titulo": "Compras Fac C",
+    "cuenta": "CPA_EXENTAS - CPA_EXENTAS_NC + CPA_NO_CF",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Exentas − NC exentas + no generan crédito fiscal. jun-2026: 2.219.702,00 = original",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "BRUTO",
+    "destino": "I",
+    "titulo": "Bruto",
+    "cuenta": "F931_REM1",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Suma de Rem. 1. jun-2026: 12.014.317,99 = original",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "NO_REM",
+    "destino": "J",
+    "titulo": "No rem",
+    "cuenta": "F931_NO_REM",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Rem. Total − Rem. 1 (renglón \"Conceptos No remun.\" del borrador de la DDJJ). May-2025 Agilis: 1.152.761,73 = original. Sin borrador: Rem. 9 − Rem. 1",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CONTRIB",
+    "destino": "K",
+    "titulo": "Contribuciones - art - SVO",
+    "cuenta": "F931_351 + F931_352 + F931_360 + F931_312 + F931_028",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "351 + 352 + 360 RENATRE + 312 ART + 028 SVO. jun-2026: 3.821.485,90 = original",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "SP",
+    "destino": "L",
+    "titulo": "SP",
+    "cuenta": "SP_TOTAL",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Total de la DDJJ de Salud Pública Tucumán (F.621), renglón 'X' (importe a pagar). Si ese mes no se subió el F.621, la columna queda vacía. Antes se calculaba F.931 Rem.1 × 2,5%; en ROJOFA no coincidía con la DDJJ (la base del F.621 es menor) — cambio pedido por el estudio 06/11/2026",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "IIBB",
+    "destino": "M",
+    "titulo": "IIBB",
+    "cuenta": "IIBB_DETERMINADO",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Impuesto determinado (fila TOTALES del CM03), criterio del estudio desde oct-2026. Las planillas viejas usaban 'A Pagar': en meses con retenciones o saldos a favor van a diferir",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "TEM_THYS",
+    "destino": "N",
+    "titulo": "TEM / THYS (municipal)",
+    "cuenta": "TEM_TOTAL",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Total determinado de la DDJJ mensual de la municipalidad (no lo que queda a pagar). TEM SMT: 'Total Tributo'. THYS Yerba Buena: 'Monto' del RESUMEN (Higiene y Seguridad + Publicidad y Propaganda). Solo empresas que lo pagan; si no llega el documento la columna queda vacía. Verificado con TEM SMT y THYS Yerba Buena ago-2026",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "DTO_814",
+    "destino": "R",
+    "titulo": "DTO 814",
+    "cuenta": "CPA_DTO814 + CPA_DTO814_2001",
+    "ajuste": "",
+    "soloCierre": false,
+    "nota": "Crédito fiscal por contribuciones del Libro IVA: Art. 91 Ley 27.467 (Don Osvaldo) + Dto. 814/2001 (ByD Salud, may-2026: 205.167,27 = original). mar-2026: 391.636,03 = original. jun-2026: la planilla tiene el valor de mayo (error de carga manual)",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CIERRE_301",
+    "destino": "D22",
+    "titulo": "Cierre – 301 Aportes Seguridad Social",
+    "cuenta": "F931_301",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.931 del mes de cierre",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CIERRE_351",
+    "destino": "D23",
+    "titulo": "Cierre – 351 Contribuciones Seguridad Social",
+    "cuenta": "F931_351",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.931 del mes de cierre",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CIERRE_302",
+    "destino": "D24",
+    "titulo": "Cierre – 302 Aportes Obra Social",
+    "cuenta": "F931_302",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.931 del mes de cierre",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CIERRE_352",
+    "destino": "D25",
+    "titulo": "Cierre – 352 Contribuciones Obra Social",
+    "cuenta": "F931_352",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.931 del mes de cierre",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CIERRE_312",
+    "destino": "D26",
+    "titulo": "Cierre – 312 LRT",
+    "cuenta": "F931_312",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.931 del mes de cierre",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CIERRE_028",
+    "destino": "D27",
+    "titulo": "Cierre – 028 Seguro Colectivo de Vida",
+    "cuenta": "F931_028",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.931 del mes de cierre",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CIERRE_360",
+    "destino": "D28",
+    "titulo": "Cierre – 360 Contribuciones RENATRE",
+    "cuenta": "F931_360",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.931 del mes de cierre (renglón nuevo)",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "CIERRE_935",
+    "destino": "D29",
+    "titulo": "Cierre – 935 Seguro de Sepelio UATRE",
+    "cuenta": "F931_935",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.931 del mes de cierre (renglón nuevo)",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "IIBB_A_FAVOR",
+    "destino": "D36",
+    "titulo": "Ingresos Brutos a favor (cierre)",
+    "cuenta": "IIBB_A_FAVOR",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "jun-2026: 742.094,51 = original",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "IVA_SALDO",
+    "destino": "D33",
+    "titulo": "Saldo IVA a pagar / a favor (cierre)",
+    "cuenta": "IVA_SALDO_TECNICO_ARCA + IVA_SALDO_TECNICO_CONTRIB",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.2051 del mes de cierre: saldo técnico. Si es a favor de ARCA el renglón se titula 'Saldo IVA a pagar'; si es a favor del contribuyente, 'Saldo IVA a favor'. Verificado con ByD may-2026",
+    "estado": "CONFIRMADO"
+  },
+  {
+    "codigo": "IVA_LIBRE_DISP",
+    "destino": "D34",
+    "titulo": "Saldo de libre disponibilidad (cierre)",
+    "cuenta": "IVA_SALDO_LIBRE_DISP",
+    "ajuste": "",
+    "soloCierre": true,
+    "nota": "F.2051 del mes de cierre: saldo a favor del contribuyente del período (NO el del período anterior); si el saldo es a favor de ARCA, 0",
+    "estado": "CONFIRMADO"
+  }
+]

@@ -1,5 +1,6 @@
 using EMCYA.Application.DependencyInjection;
 using EMCYA.Infrastructure.DependencyInjection;
+using EMCYA.Modulos.Proyecciones.DependencyInjection;
 using EMCYA.Web;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Hangfire;
@@ -21,6 +22,7 @@ builder.WebHost.ConfigureKestrel(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication(builder.Environment.WebRootPath, builder.Configuration);
+builder.Services.AddProyecciones(builder.Configuration);
 
 // Configurar Hangfire con PostgreSQL
 builder.Services.AddHangfire(config => config

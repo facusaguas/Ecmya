@@ -3,6 +3,10 @@
     <Project Path="src/EMCYA.Application/EMCYA.Application.csproj" />
     <Project Path="src/EMCYA.Domain/EMCYA.Domain.csproj" />
     <Project Path="src/EMCYA.Infrastructure/EMCYA.Infrastructure.csproj" />
+    <Project Path="src/EMCYA.Modulos.Proyecciones/EMCYA.Modulos.Proyecciones.csproj" />
     <Project Path="src/EMCYA.Web/EMCYA.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EMCYA.Modulos.Proyecciones.Tests/EMCYA.Modulos.Proyecciones.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,193 @@
+@model EMCYA.Modulos.Proyecciones.DTOs.ProyeccionEjercicioDto
+@{
+    var cliente = ViewBag.Cliente as EMCYA.Modulos.Proyecciones.Dominio.ClienteEmcya;
+    ViewData["Title"] = $"Proyección {Model.Ejercicio.Nombre}";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>@ViewData["Title"]</h2>
+                    <p class="text-muted mb-0">
+                        Cliente: <strong>@cliente?.Company</strong> (CUIT: @cliente?.Arca)
+                    </p>
+                    <p class="text-muted mb-0">
+                        Ejercicio: <strong>@Model.Ejercicio.AnioCierre</strong> 
+                        | Cierre: <strong>@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(Model.Ejercicio.MesCierre)</strong>
+                        | Estado: <span class="badge bg-@(Model.Ejercicio.Estado == "Abierto" ? "success" : "secondary")">@Model.Ejercicio.Estado</span>
+                    </p>
+                </div>
+                <div>
+                    <a asp-controller="Clients" asp-action="Details" asp-route-id="@cliente?.Id" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Volver al Cliente
+                    </a>
+                    <a asp-action="ExportarExcel" asp-route-clientId="@cliente?.Id" class="btn btn-primary">
+                        <i class="bi bi-file-earmark-excel"></i> Exportar a Excel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover table-bordered mb-0 proyeccion-table">
+                            <thead class="table-dark sticky-top">
+                                <tr>
+                                    <th class="text-center" style="min-width: 100px;">Período</th>
+                                    @foreach (var col in Model.Columnas.Where(c => c.Estado != "OMITIDA"))
+                                    {
+                                        <th class="text-end" style="min-width: 120px;" 
+                                            title="@col.Titulo - @col.Cuenta"
+                                            data-bs-toggle="tooltip">
+                                            <div class="d-flex flex-column">
+                                                <small class="text-muted">@col.Destino</small>
+                                                <span>@col.Titulo</span>
+                                            </div>
+                                        </th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var periodo in Model.Meses)
+                                {
+                                    var fecha = new DateOnly(periodo.Anio, periodo.Mes, 1);
+                                    var celdasDelMes = Model.Celdas.ContainsKey(fecha) ? Model.Celdas[fecha] : new Dictionary<string, EMCYA.Modulos.Proyecciones.DTOs.CeldaDto?>();
+                                    
+                                    <tr>
+                                        <td class="text-center align-middle bg-light">
+                                            <strong>@fecha.ToString("MMM yyyy")</strong>
+                                        </td>
+                                        @foreach (var col in Model.Columnas.Where(c => c.Estado != "OMITIDA"))
+                                        {
+                                            var celda = celdasDelMes.ContainsKey(col.Codigo) ? celdasDelMes[col.Codigo] : null;
+                                            var tieneValor = celda?.Importe.HasValue == true;
+                                            var claseOrigen = celda?.Origen == "Manual" ? "celda-manual" : "celda-documento";
+                                            
+                                            <td class="text-end @claseOrigen" 
+                                                @if (tieneValor)
+                                                {
+                                                    var tooltip = $"Documento: {celda!.NombreDocumento ?? "N/A"}\nCuenta: {celda.Cuenta ?? "N/A"}\nActualizado: {celda.ActualizadoEn:dd/MM/yyyy HH:mm}";
+                                                    if (!string.IsNullOrWhiteSpace(celda.Detalle))
+                                                    {
+                                                        tooltip += $"\nDetalle: {celda.Detalle}";
+                                                    }
+                                                    <text>
+                                                        data-bs-toggle="tooltip" 
+                                                        data-bs-placement="top" 
+                                                        data-bs-html="true"
+                                                        title="@tooltip.Replace("\n", "<br>")"
+                                                    </text>
+                                                }
+                                            >
+                                                @if (tieneValor)
+                                                {
+                                                    <span>@celda!.Importe!.Value.ToString("N2")</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-secondary">
+                                <tr>
+                                    <th class="text-center">TOTAL</th>
+                                    @foreach (var col in Model.Columnas.Where(c => c.Estado != "OMITIDA"))
+                                    {
+                                        var total = Model.Totales.ContainsKey(col.Codigo) ? Model.Totales[col.Codigo] : 0;
+                                        <th class="text-end">
+                                            @total.ToString("N2")
+                                        </th>
+                                    }
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Leyenda</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><span class="badge bg-light text-dark border celda-documento p-2">█</span> Valor calculado desde documento</p>
+                            <p><span class="badge bg-warning text-dark border celda-manual p-2">█</span> Valor ingresado manualmente</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-0"><strong>Creado:</strong> @Model.Ejercicio.CreadoEn.ToString("dd/MM/yyyy HH:mm") por @(Model.Ejercicio.CreadoPor ?? "Sistema")</p>
+                            @if (Model.Ejercicio.CerradoEn.HasValue)
+                            {
+                                <p class="mb-0"><strong>Cerrado:</strong> @Model.Ejercicio.CerradoEn.Value.ToString("dd/MM/yyyy HH:mm") por @(Model.Ejercicio.CerradoPor ?? "Sistema")</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .proyeccion-table {
+            font-size: 0.875rem;
+        }
+        
+        .proyeccion-table th {
+            background-color: #343a40 !important;
+            color: white !important;
+            font-weight: 600;
+        }
+        
+        .proyeccion-table tbody td {
+            padding: 0.5rem;
+            vertical-align: middle;
+        }
+        
+        .celda-documento {
+            background-color: #f8f9fa;
+        }
+        
+        .celda-manual {
+            background-color: #fff3cd;
+        }
+        
+        .celda-documento:hover,
+        .celda-manual:hover {
+            background-color: #e9ecef;
+            cursor: help;
+        }
+        
+        .sticky-top {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        // Inicializar tooltips de Bootstrap
+        document.addEventListener('DOMContentLoaded', function() {
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        });
+    </script>
+}

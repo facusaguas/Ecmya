@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\EMCYA.Application\EMCYA.Application.csproj" />
     <ProjectReference Include="..\EMCYA.Infrastructure\EMCYA.Infrastructure.csproj" />
+    <ProjectReference Include="..\EMCYA.Modulos.Proyecciones\EMCYA.Modulos.Proyecciones.csproj" />
   </ItemGroup>
 
   <ItemGroup>

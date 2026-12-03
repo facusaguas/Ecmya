@@ -1,0 +1,63 @@
+@{
+    var cliente = ViewBag.Cliente as EMCYA.Modulos.Proyecciones.Dominio.ClienteEmcya;
+    var config = ViewBag.Config as EMCYA.Modulos.Proyecciones.Dominio.ClienteConfig;
+    ViewData["Title"] = "Sin Ejercicio en Curso";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>@ViewData["Title"]</h2>
+                    <p class="text-muted">
+                        Cliente: <strong>@cliente?.Company</strong> (CUIT: @cliente?.Arca)
+                    </p>
+                </div>
+                <div>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Volver
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-clipboard-data text-muted" style="font-size: 4rem;"></i>
+                    <h3 class="mt-3">No hay ejercicio en curso</h3>
+                    <p class="text-muted mb-4">
+                        Este cliente tiene la configuración de proyecciones lista, pero aún no se ha creado ningún ejercicio.
+                    </p>
+                    
+                    <div class="alert alert-info text-start">
+                        <h5><i class="bi bi-info-circle"></i> Configuración actual</h5>
+                        <ul class="mb-0">
+                            <li>
+                                <strong>Mes de cierre:</strong> 
+                                @{
+                                    var nombreMes = config != null && config.MesCierre.HasValue
+                                        ? System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(config.MesCierre.Value)
+                                        : "No configurado";
+                                }
+                                @nombreMes
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="mt-4">
+                        <p class="text-muted">
+                            Para crear el primer ejercicio, sube documentos del cliente o crea manualmente el ejercicio desde la configuración.
+                        </p>
+                        <button type="button" class="btn btn-primary" disabled>
+                            <i class="bi bi-plus-circle"></i> Crear Ejercicio (Próximamente)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

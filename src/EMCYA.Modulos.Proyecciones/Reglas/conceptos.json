@@ -1,0 +1,848 @@
+[
+  {
+    "documento": "F931",
+    "codigo": "F931_REM1",
+    "descripcion": "Suma de Rem. 1 (remuneración bruta)",
+    "patron": "suma de rem\\.\\s*1\\s*:",
+    "toma": "primero",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_REM9",
+    "descripcion": "Suma de Rem. 9",
+    "patron": "suma de rem\\.\\s*9\\s*:",
+    "toma": "primero",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_REM10",
+    "descripcion": "Suma de Rem. 10",
+    "patron": "suma de rem\\.\\s*10\\s*:",
+    "toma": "primero",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_301",
+    "descripcion": "301 Aportes de Seguridad Social (F.931 impreso: a1 – Total de aportes S.S.)",
+    "patron": "total de aportes s\\.s\\. || \\b301 -",
+    "toma": "primero",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_302",
+    "descripcion": "302 Aportes de Obra Social (F.931 impreso: a1 – Total de aportes O.S.)",
+    "patron": "total de aportes o\\.s\\. || \\b302 -",
+    "toma": "primero",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_935",
+    "descripcion": "935 Seguro de Sepelio UATRE",
+    "patron": "\\b935 -",
+    "toma": "primero",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_351",
+    "descripcion": "351 Contribuciones de Seguridad Social (F.931 impreso: Subtotal contribuciones S.S.)",
+    "patron": "subtotal contribuciones s\\.s\\. || \\b351 -",
+    "toma": "primero",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_352",
+    "descripcion": "352 Contribuciones de Obra Social (F.931 impreso: Subtotal contribuciones O.S.)",
+    "patron": "subtotal contribuciones o\\.s\\. || \\b352 -",
+    "toma": "primero",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_360",
+    "descripcion": "360 Contribuciones RENATRE",
+    "patron": "\\b360 -",
+    "toma": "primero",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_312",
+    "descripcion": "312 L.R.T. (ART)",
+    "patron": "\\b312 -",
+    "toma": "primero",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_028",
+    "descripcion": "028 Seguro Colectivo de Vida Obligatorio",
+    "patron": "\\b028 -",
+    "toma": "primero",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "VTA_NETO_25",
+    "descripcion": "Ventas – neto gravado 2,5%",
+    "patron": "comprobantes_ventas.csv | Neto Gravado IVA 2,5%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "VTA_NETO_5",
+    "descripcion": "Ventas – neto gravado 5%",
+    "patron": "comprobantes_ventas.csv | Neto Gravado IVA 5%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "VTA_NETO_105",
+    "descripcion": "Ventas – neto gravado 10,5%",
+    "patron": "comprobantes_ventas.csv | Neto Gravado IVA 10,5%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "VTA_NETO_21",
+    "descripcion": "Ventas – neto gravado 21%",
+    "patron": "comprobantes_ventas.csv | Neto Gravado IVA 21%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "VTA_NETO_27",
+    "descripcion": "Ventas – neto gravado 27%",
+    "patron": "comprobantes_ventas.csv | Neto Gravado IVA 27%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "VTA_NETO_0",
+    "descripcion": "Ventas – neto gravado 0%",
+    "patron": "comprobantes_ventas.csv | Neto Gravado IVA 0%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "VTA_EXENTO",
+    "descripcion": "Ventas – importe exento",
+    "patron": "comprobantes_ventas.csv | Importe Exento",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "VTA_NO_GRAV",
+    "descripcion": "Ventas – importe no gravado",
+    "patron": "comprobantes_ventas.csv | Importe No Gravado",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "CPA_NETO_0",
+    "descripcion": "Compras – neto gravado 0%",
+    "patron": "comprobantes_compras.csv | Neto Gravado IVA 0%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "CPA_NETO_21",
+    "descripcion": "Compras – neto gravado 21% (NC ya restan)",
+    "patron": "comprobantes_compras.csv | Neto Gravado IVA 21%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "CPA_NETO_105",
+    "descripcion": "Compras – neto gravado 10,5%",
+    "patron": "comprobantes_compras.csv | Neto Gravado IVA 10,5%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "CPA_NETO_27",
+    "descripcion": "Compras – neto gravado 27%",
+    "patron": "comprobantes_compras.csv | Neto Gravado IVA 27%",
+    "toma": "csv",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "CPA_EXENTAS",
+    "descripcion": "Compras – exentas y no gravadas",
+    "patron": "libro_iva.xml | iva_compras/informacion_consolidada/total_exento_no_gravado",
+    "toma": "xml",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "CPA_EXENTAS_NC",
+    "descripcion": "Compras – NC de exentas y no gravadas",
+    "patron": "libro_iva.xml | iva_compras/informacion_consolidada/total_exento_no_gravado_nc",
+    "toma": "xml",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "CPA_NO_CF",
+    "descripcion": "Compras que no generan crédito fiscal",
+    "patron": "libro_iva.xml | iva_compras/informacion_consolidada/total_compras_no_fiscal",
+    "toma": "xml",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "CPA_DTO814",
+    "descripcion": "Crédito fiscal por contribuciones S.S. (Art. 91 Ley 27.467) – computable",
+    "patron": "libro_iva.xml | iva_compras/informacion_consolidada/totales_ajustes_segsoc_art91_ley27467/total_computable",
+    "toma": "xml",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "LIBRO_IVA",
+    "codigo": "CPA_DTO814_2001",
+    "descripcion": "Crédito fiscal por contribuciones S.S. (Dto. 814/2001) – computable",
+    "patron": "libro_iva.xml | iva_compras/informacion_consolidada/totales_ajustes_segsoc_dto814_2001/total_computable",
+    "toma": "xml",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "IIBB",
+    "codigo": "IIBB_DETERMINADO",
+    "descripcion": "Impuesto determinado (fila TOTALES, 1ª columna)",
+    "patron": "^totales\\b",
+    "toma": "n:1",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "IIBB",
+    "codigo": "IIBB_A_PAGAR",
+    "descripcion": "A pagar (fila TOTALES, 6ª columna) – no se usa en la proyección",
+    "patron": "^totales\\b",
+    "toma": "n:6",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "IIBB",
+    "codigo": "IIBB_A_FAVOR",
+    "descripcion": "A favor contribuyente (fila TOTALES, 4ª columna)",
+    "patron": "^totales\\b",
+    "toma": "n:4",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "IIBB_TUC",
+    "codigo": "IIBB_DETERMINADO",
+    "descripcion": "F.611 – total del impuesto determinado (renglón de totales debajo de las actividades: base imponible total e impuesto total; se toma el impuesto)",
+    "patron": "^(?=[\\d.]+,\\d{2}\\s+[\\d.]+,\\d{2}$)",
+    "toma": "n:2",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "IIBB_TUC",
+    "codigo": "IIBB_A_FAVOR",
+    "descripcion": "F.611 – saldo a favor del contribuyente (recalculado y controlado)",
+    "patron": "f611",
+    "toma": "a_favor_f611",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "IIBB_CAT",
+    "codigo": "IIBB_DETERMINADO",
+    "descripcion": "F.5563 Catamarca – total liquidación del impuesto (impuesto determinado, antes de deducciones)",
+    "patron": "^total liquidacion del impuesto",
+    "toma": "ultimo",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "IIBB_CAT",
+    "codigo": "IIBB_A_FAVOR",
+    "descripcion": "F.5563 Catamarca – saldo a favor del contribuyente (TOTAL DECLARACION JURADA en negativo; si es positivo, a pagar y a favor 0)",
+    "patron": "^total declaracion jurada",
+    "toma": "a_favor_negativo",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "TEM",
+    "codigo": "TEM_TOTAL",
+    "descripcion": "TEM / THYS – total determinado del período ('Total Tributo' en TEM SMT, 'Monto' del RESUMEN en THYS Yerba Buena)",
+    "patron": "total tributo|^\\s*monto\\s*\\$",
+    "toma": "primero",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "TEM",
+    "codigo": "TEM_RET_PERC",
+    "descripcion": "TEM / THYS – Total de retenciones / percepciones (informativo)",
+    "patron": "total de retenciones ?/ ?percepciones",
+    "toma": "primero",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_GALICIA",
+    "codigo": "BANCO_GALICIA_DEB",
+    "descripcion": "Galicia – Imp. Ley 25.413 sobre débitos (renglones)",
+    "patron": "imp\\. deb\\. ley 25413",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_GALICIA",
+    "codigo": "BANCO_GALICIA_DEB_DEV",
+    "descripcion": "Galicia – devoluciones de Imp. 25.413 débitos",
+    "patron": "dev\\.imp\\.deb",
+    "toma": "movimientos",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_GALICIA",
+    "codigo": "BANCO_GALICIA_CRED",
+    "descripcion": "Galicia – Imp. Ley 25.413 sobre créditos",
+    "patron": "imp\\. cre\\. ley 25413",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_GALICIA",
+    "codigo": "BANCO_GALICIA_COM",
+    "descripcion": "Galicia – comisiones y mantenimiento de cuenta y cargos bancarios (sin IVA)",
+    "patron": "comision|com\\. deposito|cargo por gestion|mantenimiento",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_GALICIA",
+    "codigo": "BANCO_GALICIA_INT",
+    "descripcion": "Galicia – intereses (cobrados; sin los intereses ganados)",
+    "patron": "^(?!.*ganad).*?(?:interes nominal|intereses sobre saldos)",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_GALICIA",
+    "codigo": "BANCO_GALICIA_INT_GAN",
+    "descripcion": "Galicia – intereses ganados (van aparte)",
+    "patron": "intereses? ganados?",
+    "toma": "movimientos",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_GALICIA",
+    "codigo": "BANCO_GALICIA_SALDO",
+    "descripcion": "Galicia – saldo final (renglón Total o, si no hubo movimientos, el saldo del encabezado)",
+    "patron": "^\\s*total \\$|^\\s*cbu\\s+\\d\\d/\\d\\d/\\d{4}\\s+\\d\\d/\\d\\d/\\d{4}",
+    "toma": "ultimo_o_anterior",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_SANTANDER",
+    "codigo": "BANCO_SANTANDER_DEB",
+    "descripcion": "Santander – Imp. Ley 25.413 débito",
+    "patron": "ley 25\\.413 debito",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_SANTANDER",
+    "codigo": "BANCO_SANTANDER_CRED",
+    "descripcion": "Santander – Imp. Ley 25.413 crédito",
+    "patron": "ley 25\\.413 credito",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_SANTANDER",
+    "codigo": "BANCO_SANTANDER_COM",
+    "descripcion": "Santander – comisiones y mantenimiento de cuenta (sin IVA)",
+    "patron": "comision|mantenimiento",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_SANTANDER",
+    "codigo": "BANCO_SANTANDER_INT",
+    "descripcion": "Santander – intereses (cobrados; sin los intereses ganados)",
+    "patron": "^(?!.*ganad).*?(?:intereses por)",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_SANTANDER",
+    "codigo": "BANCO_SANTANDER_INT_GAN",
+    "descripcion": "Santander – intereses ganados (van aparte)",
+    "patron": "intereses? ganados?",
+    "toma": "movimientos",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_SANTANDER",
+    "codigo": "BANCO_SANTANDER_SALDO",
+    "descripcion": "Santander – saldo final",
+    "patron": "^saldo total \\$",
+    "toma": "primero",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_MACRO",
+    "codigo": "BANCO_MACRO_DEB",
+    "descripcion": "Macro – Imp. Ley 25.413 sobre débitos",
+    "patron": "25413 s/db",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_MACRO",
+    "codigo": "BANCO_MACRO_CRED",
+    "descripcion": "Macro – Imp. Ley 25.413 sobre créditos",
+    "patron": "25413 s/cr",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_MACRO",
+    "codigo": "BANCO_MACRO_COM",
+    "descripcion": "Macro – comisiones y mantenimiento de cuenta (sin IVA)",
+    "patron": "comision|mantenimiento",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_MACRO",
+    "codigo": "BANCO_MACRO_INT",
+    "descripcion": "Macro – intereses (cobrados; sin los intereses ganados)",
+    "patron": "^(?!.*ganad).*?(?:inter\\.|aj\\.int|interes)",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_MACRO",
+    "codigo": "BANCO_MACRO_INT_GAN",
+    "descripcion": "Macro – intereses ganados (van aparte)",
+    "patron": "intereses? ganados?",
+    "toma": "movimientos",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_MACRO",
+    "codigo": "BANCO_MACRO_SALDO",
+    "descripcion": "Macro – saldo final",
+    "patron": "saldo final al dia",
+    "toma": "ultimo",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_NACION",
+    "codigo": "BANCO_NACION_DEB",
+    "descripcion": "Nación – total gravado Ley 25.413 del mes",
+    "patron": "total grav\\. ley 25413",
+    "toma": "ultimo",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_NACION",
+    "codigo": "BANCO_NACION_CRED",
+    "descripcion": "Nación – Imp. Ley 25.413 créditos (renglones)",
+    "patron": "25413.*cred",
+    "toma": "movimientos",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_NACION",
+    "codigo": "BANCO_NACION_COM",
+    "descripcion": "Nación – comisiones y mantenimiento de cuenta (sin IVA)",
+    "patron": "comision|mantenimiento",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_NACION",
+    "codigo": "BANCO_NACION_INT",
+    "descripcion": "Nación – intereses (cobrados; sin los intereses ganados)",
+    "patron": "^(?!.*ganad).*?(?:interes)",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_NACION",
+    "codigo": "BANCO_NACION_INT_GAN",
+    "descripcion": "Nación – intereses ganados (van aparte)",
+    "patron": "intereses? ganados?",
+    "toma": "movimientos",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_NACION",
+    "codigo": "BANCO_NACION_SALDO",
+    "descripcion": "Nación – saldo final",
+    "patron": "^saldo final",
+    "toma": "ultimo",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_BBVA",
+    "codigo": "BANCO_BBVA_DEB",
+    "descripcion": "BBVA – Imp. 25.413 cobrado sobre débitos (tabla del mes)",
+    "patron": "movimientos del mes: {mes_nombre} {anio}",
+    "toma": "siguiente:n:1",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_BBVA",
+    "codigo": "BANCO_BBVA_CRED",
+    "descripcion": "BBVA – Imp. 25.413 cobrado sobre créditos (tabla del mes)",
+    "patron": "movimientos del mes: {mes_nombre} {anio}",
+    "toma": "siguiente:n:2",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_BBVA",
+    "codigo": "BANCO_BBVA_DEB_DEV",
+    "descripcion": "BBVA – devoluciones sobre débitos (tabla del mes)",
+    "patron": "movimientos del mes: {mes_nombre} {anio}",
+    "toma": "siguiente:n:3",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_BBVA",
+    "codigo": "BANCO_BBVA_CRED_DEV",
+    "descripcion": "BBVA – devoluciones sobre créditos (tabla del mes)",
+    "patron": "movimientos del mes: {mes_nombre} {anio}",
+    "toma": "siguiente:n:4",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_BBVA",
+    "codigo": "BANCO_BBVA_COM",
+    "descripcion": "BBVA – comisiones y mantenimiento de cuenta del mes (sin IVA)",
+    "patron": "comision|\\bcomi\\b|mantenimiento de cuenta",
+    "toma": "movimientos_neto:mes",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_BBVA",
+    "codigo": "BANCO_BBVA_INT",
+    "descripcion": "BBVA – intereses del mes (cobrados; sin los intereses ganados)",
+    "patron": "^(?!.*ganad).*?(?:interes)",
+    "toma": "movimientos_neto:mes",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_BBVA",
+    "codigo": "BANCO_BBVA_INT_GAN",
+    "descripcion": "BBVA – intereses ganados (van aparte)",
+    "patron": "intereses? ganados?",
+    "toma": "movimientos:mes",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_BBVA",
+    "codigo": "BANCO_BBVA_SALDO",
+    "descripcion": "BBVA – saldo final (suma de todas las cuentas del extracto)",
+    "patron": "^saldo al \\d+ de",
+    "toma": "sumar",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_CREDICOOP",
+    "codigo": "BANCO_CREDICOOP_DEB",
+    "descripcion": "Credicoop – Imp. Ley 25.413 s/débitos",
+    "patron": "ley 25\\.413.*s/debitos",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_CREDICOOP",
+    "codigo": "BANCO_CREDICOOP_CRED",
+    "descripcion": "Credicoop – Imp. Ley 25.413 s/créditos",
+    "patron": "ley 25\\.413.*s/creditos",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_CREDICOOP",
+    "codigo": "BANCO_CREDICOOP_COM",
+    "descripcion": "Credicoop – comisiones y mantenimiento de cuenta (sin IVA)",
+    "patron": "\\bcom\\. |comision|mantenimiento",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_CREDICOOP",
+    "codigo": "BANCO_CREDICOOP_INT",
+    "descripcion": "Credicoop – intereses (cobrados; sin los intereses ganados)",
+    "patron": "^(?!.*ganad).*?(?:^\\d\\d/\\d\\d/\\d\\d intereses)",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_CREDICOOP",
+    "codigo": "BANCO_CREDICOOP_INT_GAN",
+    "descripcion": "Credicoop – intereses ganados (van aparte)",
+    "patron": "intereses? ganados?",
+    "toma": "movimientos",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_CREDICOOP",
+    "codigo": "BANCO_CREDICOOP_SALDO",
+    "descripcion": "Credicoop – saldo final",
+    "patron": "^saldo al \\d",
+    "toma": "ultimo",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_SUPERVIELLE",
+    "codigo": "BANCO_SUPERVIELLE_DEB",
+    "descripcion": "Supervielle – Imp. Débitos y Créditos /DB",
+    "patron": "impuesto debitos y creditos/db",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_SUPERVIELLE",
+    "codigo": "BANCO_SUPERVIELLE_CRED",
+    "descripcion": "Supervielle – Imp. Débitos y Créditos /CR",
+    "patron": "impuesto debitos y creditos/cr",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_SUPERVIELLE",
+    "codigo": "BANCO_SUPERVIELLE_COM",
+    "descripcion": "Supervielle – comisiones y mantenimiento de cuenta (sin IVA)",
+    "patron": "comision|mantenimiento",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_SUPERVIELLE",
+    "codigo": "BANCO_SUPERVIELLE_INT",
+    "descripcion": "Supervielle – intereses (cobrados; sin los intereses ganados)",
+    "patron": "^(?!.*ganad).*?(?:intereses)",
+    "toma": "movimientos",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_SUPERVIELLE",
+    "codigo": "BANCO_SUPERVIELLE_INT_GAN",
+    "descripcion": "Supervielle – intereses ganados (van aparte)",
+    "patron": "intereses? ganados?",
+    "toma": "movimientos",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_SUPERVIELLE",
+    "codigo": "BANCO_SUPERVIELLE_SALDO",
+    "descripcion": "Supervielle – saldo final (cuenta en pesos: último renglón)",
+    "patron": "saldo periodo actual",
+    "toma": "ultimo_renglon",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "SALUD_PUBLICA",
+    "codigo": "SP_TOTAL",
+    "descripcion": "Salud Pública – total del período",
+    "patron": "^\\s*x\\s",
+    "toma": "ultimo",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "IVA_DDJJ",
+    "codigo": "IVA_SALDO_TECNICO_ARCA",
+    "descripcion": "Saldo a pagar a ARCA: saldo de impuesto (ya descontados libre disponibilidad y pagos a cuenta); si no figura, saldo técnico",
+    "patron": "saldo de impuesto a favor de (arca|afip|la afip) || saldo tecnico a favor (de )?(arca|afip|la afip)",
+    "toma": "ultimo",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "IVA_DDJJ",
+    "codigo": "IVA_SALDO_TECNICO_CONTRIB",
+    "descripcion": "Saldo técnico a favor del contribuyente (del período, no el anterior)",
+    "patron": "saldo tecnico a favor del contribuyente(?! del periodo anterior)",
+    "toma": "ultimo",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "IVA_DDJJ",
+    "codigo": "IVA_SALDO_LIBRE_DISP",
+    "descripcion": "Saldo de libre disponibilidad a favor del contribuyente",
+    "patron": "saldo (de impuesto|de libre disponibilidad) a favor del contribuyente(?! del periodo anterior)",
+    "toma": "ultimo",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_GALICIA",
+    "codigo": "BANCO_GALICIA_CRED_DEV",
+    "descripcion": "Galicia – devoluciones de Imp. 25.413 créditos",
+    "patron": "dev\\.imp\\.cred",
+    "toma": "movimientos",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "F931",
+    "codigo": "F931_NO_REM",
+    "descripcion": "Conceptos no remunerativos = Rem. Total − Rem. 1 (borrador de la DDJJ; si sólo está el F.931 impreso, Rem. 9 − Rem. 1)",
+    "patron": "conceptos no remun",
+    "toma": "ultimo",
+    "obligatorio": false,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_HIPOTECARIO",
+    "codigo": "BANCO_HIPOTECARIO_DEB",
+    "descripcion": "Hipotecario – Imp. Ley 25.413 sobre débitos (resumen al pie del extracto, neto de ajustes)",
+    "patron": "impuesto ley 25413 sobre debitos",
+    "toma": "primero",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_HIPOTECARIO",
+    "codigo": "BANCO_HIPOTECARIO_CRED",
+    "descripcion": "Hipotecario – Imp. Ley 25.413 sobre créditos (resumen al pie del extracto, neto de ajustes)",
+    "patron": "impuesto ley 25413 sobre creditos",
+    "toma": "primero",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_HIPOTECARIO",
+    "codigo": "BANCO_HIPOTECARIO_COM",
+    "descripcion": "Hipotecario – comisiones y mantenimiento de cuenta (sin IVA)",
+    "patron": "comision|mantenimiento",
+    "toma": "movimientos:mes",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  },
+  {
+    "documento": "BANCO_HIPOTECARIO",
+    "codigo": "BANCO_HIPOTECARIO_INT",
+    "descripcion": "Hipotecario – intereses (adelantos en cuenta corriente; sin los intereses ganados)",
+    "patron": "^(?!.*ganad).*?(?:inter\\.|interes)",
+    "toma": "movimientos:mes",
+    "obligatorio": true,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_HIPOTECARIO",
+    "codigo": "BANCO_HIPOTECARIO_INT_GAN",
+    "descripcion": "Hipotecario – intereses ganados (van aparte)",
+    "patron": "intereses? ganados?",
+    "toma": "movimientos:mes",
+    "obligatorio": false,
+    "estado": "PROVISORIO"
+  },
+  {
+    "documento": "BANCO_HIPOTECARIO",
+    "codigo": "BANCO_HIPOTECARIO_SALDO",
+    "descripcion": "Hipotecario – saldo final del extracto",
+    "patron": "saldo final al dia",
+    "toma": "ultimo",
+    "obligatorio": true,
+    "estado": "CONFIRMADO"
+  }
+]

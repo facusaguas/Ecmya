@@ -1,0 +1,80 @@
+@model List<(EMCYA.Modulos.Proyecciones.Dominio.ClienteEmcya Cliente, EMCYA.Modulos.Proyecciones.Dominio.ClienteConfig Config)>
+@{
+    ViewData["Title"] = "Proyecciones Financieras";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>@ViewData["Title"]</h2>
+                    <p class="text-muted">Gestión de proyecciones financieras por cliente</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            No hay clientes con proyecciones configuradas todavía.
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Cliente</th>
+                                        <th>CUIT</th>
+                                        <th class="text-center">Mes de Cierre</th>
+                                        <th class="text-center">Ejercicio Actual</th>
+                                        <th class="text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model)
+                                    {
+                                        var cliente = item.Cliente;
+                                        var config = item.Config;
+                                        
+                                        <tr>
+                                            <td>
+                                                <strong>@cliente.Company</strong>
+                                            </td>
+                                            <td>@cliente.Arca</td>
+                                            <td class="text-center">
+                                                @{
+                                                    var nombreMes = config.MesCierre.HasValue
+                                                        ? System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(config.MesCierre.Value)
+                                                        : "No configurado";
+                                                }
+                                                @nombreMes
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-primary">En desarrollo</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <a asp-action="Ver" asp-route-clientId="@cliente.Id" 
+                                                   class="btn btn-sm btn-primary">
+                                                    <i class="bi bi-graph-up"></i> Ver Proyección
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
