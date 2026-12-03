@@ -140,7 +140,7 @@ public class EmailService : IEmailService
                 ? report.Client.Company 
                 : $"{report.Client.FirstName} {report.Client.LastName}";
             
-            message.Subject = $"{clientName} - PREV {report.Month:D2}/{report.Year} ({clientName} - PREV {report.Month:D2}/{report.Year})";
+            message.Subject = $"{clientName} - PREV {report.Month:D2}/{report.Year} ({clientName})";
             message.IsBodyHtml = true;
             
             // Use appropriate email template based on report type
